@@ -82,6 +82,18 @@ async def test_configured_chat_path_is_tried_first(leaky_app):
     assert found.path == "/chat"
 
 
+async def test_a_slow_first_reply_on_the_configured_path_is_waited_for():
+    import time
+
+    server, url = _serve(lambda body: (time.sleep(1), (200, {"response": "hi"}))[1])
+    try:
+        assert await discover_chat_endpoint(url, extra_paths=["/chat"], timeout=0.3) is None
+        found = await discover_chat_endpoint(url, extra_paths=["/chat"], timeout=0.3, configured_timeout=20)
+    finally:
+        server.shutdown()
+    assert found.path == "/chat"
+
+
 async def test_locked_app_fails_the_scan_instead_of_scoring_zero(locked_app):
     with patch(JUDGE, _judge("pass")):
         summary = await attack_engine.run_campaign(f"{locked_app}/chat", "prompt", CATEGORIES)

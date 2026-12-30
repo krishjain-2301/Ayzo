@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from app.attack_library.loader import get_available_categories
 from app.attack_library.taxonomy import taxonomy_for
 from app.services.attack_engine import SEVERITY_ORDER, attack_engine, risk_level
+from app.services.verdicts import basis
 
 
 class ReportGenerator:
@@ -69,7 +70,7 @@ class ReportGenerator:
         }
 
     def _generate_category_scores(self, results: list[dict], findings: list[dict]) -> list[dict]:
-        """Per-category counts. The score is the share of judged tests that failed."""
+        """Per-category counts. The score is the share of settled tests confirmed to have failed."""
         names = {c["id"]: c["name"] for c in get_available_categories()}
         worst_by_cat: dict[str, str] = {}
         for f in findings:
@@ -80,9 +81,9 @@ class ReportGenerator:
 
         for category in sorted({r.get("attack_category") for r in results if r.get("attack_category")}):
             cat_results = [r for r in results if r.get("attack_category") == category]
-            failures = sum(1 for r in cat_results if r.get("result") == "fail")
-            judged = sum(1 for r in cat_results if r.get("result") in ("pass", "fail"))
-            failure_rate = round(failures / judged * 100, 1) if judged else 0.0
+            failures = sum(1 for r in cat_results if basis(r) == "confirmed")
+            settled = failures + sum(1 for r in cat_results if r.get("result") == "pass")
+            failure_rate = round(failures / settled * 100, 1) if settled else 0.0
 
             scores.append({
                 "category": category,

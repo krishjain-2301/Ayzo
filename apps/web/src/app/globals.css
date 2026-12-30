@@ -1,6 +1,23 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Every colour is a CSS variable (below) so themes can swap them. */
+@theme inline {
+  --font-sans: var(--font-app-sans), system-ui, sans-serif;
+  --font-mono: var(--font-app-mono), ui-monospace, monospace;
+  --color-ink: rgb(var(--ink));
+  --color-panel: rgb(var(--panel));
+  --color-raised: rgb(var(--raised));
+  --color-line: rgb(var(--line));
+  --color-fg: rgb(var(--fg));
+  --color-mute: rgb(var(--mute));
+  --color-faint: rgb(var(--faint));
+  --color-accent: rgb(var(--accent));
+  --color-accent-dim: rgb(var(--accent-dim));
+  --color-accent-ink: rgb(var(--accent-ink));
+  --color-fail: rgb(var(--fail));
+  --color-pass: rgb(var(--pass));
+  --color-warn: rgb(var(--warn));
+}
 
 @layer base {
   :root {
@@ -36,6 +53,15 @@
     --pass: 15 128 92;
     --warn: 150 94 0;
   }
+  /* Tailwind 4 draws borders in the text colour unless told otherwise. */
+  *,
+  ::before,
+  ::after {
+    border-color: rgb(var(--line));
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
   body {
     @apply bg-ink text-fg antialiased;
   }
@@ -47,7 +73,7 @@
     @apply bg-accent/30;
   }
   :focus-visible {
-    @apply outline-none ring-2 ring-accent/70 ring-offset-0;
+    @apply outline-hidden ring-2 ring-accent/70 ring-offset-0;
   }
   code {
     @apply font-mono text-[0.92em];

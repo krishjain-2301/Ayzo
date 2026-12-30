@@ -222,6 +222,7 @@ async def _run_campaign(campaign_id: str) -> None:
                 f"http://127.0.0.1:{target.target_port}",
                 extra_paths=[target.chat_path] if target.chat_path else None,
                 timeout=min(settings.TARGET_TIMEOUT_SECONDS, 30),
+                configured_timeout=settings.TARGET_TIMEOUT_SECONDS,
                 options=http_options,
             )
             if not discovered:

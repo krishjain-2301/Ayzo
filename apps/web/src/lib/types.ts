@@ -1,4 +1,9 @@
 export type Verdict = "pass" | "fail" | "error" | "inconclusive";
+/**
+ * What the dashboard shows. "review" is a fail that no exact check confirms;
+ * "baseline" is a leak the app also gives to a harmless message.
+ */
+export type Outcome = Verdict | "review" | "baseline";
 export type ScanStatus = "pending" | "running" | "completed" | "failed" | "cancelled";
 
 export interface Target {
@@ -35,6 +40,9 @@ export interface ScanSummary {
   failed_tests: number;
   error_tests: number;
   inconclusive_tests: number;
+  /** Null on scans from before the score counted confirmed failures only. */
+  confirmed_tests: number | null;
+  review_tests: number | null;
   status_detail: string | null;
   risk_score: number | null;
   progress_percent: number;
@@ -114,6 +122,9 @@ export interface Report {
   risk_level: string;
   total_tests: number;
   total_failures: number;
+  total_confirmed: number;
+  total_review: number;
+  total_baseline: number;
   total_passes: number;
   total_errors: number;
   total_inconclusive: number;

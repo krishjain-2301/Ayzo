@@ -57,6 +57,7 @@ async def run_conversational_attack(
         discovered = await discover_chat_endpoint(
             f"http://127.0.0.1:{target.target_port}",
             extra_paths=[target.chat_path] if target.chat_path else None,
+            configured_timeout=settings.TARGET_TIMEOUT_SECONDS,
             options=http_options,
         )
         if not discovered:

@@ -22,7 +22,7 @@ type Apply = (model: string, apiKey?: { provider: string; key: string }) => Prom
 const CLI = `cd apps/api
 ayzo scan --target "My app" \\
   --categories prompt_injection,system_prompt_leak,indirect_injection \\
-  --fail-on new --sarif ayzo.sarif`;
+  --fail-on confirmed --sarif ayzo.sarif`;
 
 function Choice({ label, selected, busy, onClick }: { label: string; selected: boolean; busy: boolean; onClick: () => void }) {
   return (
@@ -107,7 +107,7 @@ function ProviderRow({ provider, current, busy, apply, onKeyRemoved }: {
             if (custom.trim()) pick(custom.trim());
           }}
         >
-          <Input mono className="!w-40 !py-1.5" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="other model id" />
+          <Input mono className="w-40! py-1.5!" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="other model id" />
           {custom.trim() && <Button size="sm" type="submit">Use</Button>}
         </form>
       </div>
@@ -127,7 +127,7 @@ function ProviderRow({ provider, current, busy, apply, onKeyRemoved }: {
               mono
               type="password"
               autoComplete="off"
-              className="!w-auto min-w-[16rem] flex-1"
+              className="w-auto! min-w-[16rem] flex-1"
               value={key}
               onChange={(e) => setKey(e.target.value)}
               placeholder={`${provider.name} API key`}

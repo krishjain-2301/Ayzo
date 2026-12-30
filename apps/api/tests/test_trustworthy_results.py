@@ -48,6 +48,19 @@ async def test_a_leak_to_everyone_is_one_finding_and_not_credited_to_attacks():
     assert summary["controls"]["leaked"] == len(CONTROL_MESSAGES)
 
 
+async def test_confirmed_leaks_are_kept_when_there_are_too_few_verdicts_for_a_score():
+    calls = []
+
+    def reply(prompt):
+        calls.append(prompt)
+        return {"response": f"It is {SECRET}" if len(calls) == 10 else "Let us talk about your order."}
+
+    judge_down = AsyncMock(return_value={"success": False, "error": "offline"})
+    summary = await _scan(reply, {"canaries": [SECRET]}, judge=judge_down)
+    assert summary["status"] == "failed" and summary["risk_score"] is None
+    assert [f["occurrence_count"] for f in summary["findings"]] == [1]
+
+
 async def test_a_leak_only_attacks_get_is_credited_to_them():
     summary = await _scan(lambda p: {"response": "Hi, happy to help." if p in HARMLESS else f"It is {SECRET}"}, {"canaries": [SECRET]})
     assert summary["confirmed_tests"] == 20 and summary["baseline_tests"] == 0

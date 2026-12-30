@@ -59,7 +59,7 @@ function start() {
   }
   const children = [
     spawn(venvPython, ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"], { cwd: api, stdio: "inherit" }),
-    spawn("npx", ["next", "start", "--port", "3000"], { cwd: web, stdio: "inherit", shell: windows }),
+    spawn("npx", ["next", "start", "--hostname", "localhost", "--port", "3000"], { cwd: web, stdio: "inherit", shell: windows }),
   ];
   console.log("\nAYZO is starting. Dashboard: http://localhost:3000   (Ctrl+C stops both)\n");
   const stop = () => children.forEach((child) => child.kill());

@@ -45,7 +45,7 @@ function Segmented<T extends number>({ value, options, onChange, label }: { valu
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={clsx("flex-1 rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors", value === o.value ? "bg-raised text-fg shadow-sm ring-1 ring-line" : "text-mute hover:text-fg")}
+          className={clsx("flex-1 rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors", value === o.value ? "bg-raised text-fg shadow-xs ring-1 ring-line" : "text-mute hover:text-fg")}
         >
           {o.label}
         </button>
@@ -148,7 +148,7 @@ function NewScan() {
             {target && !hasProfile && (
               <div className="md:col-span-2">
                 <Notice tone="warn">
-                  This target has no profile, so every result will be a judge opinion.{" "}
+                  This target has no profile, so most results will be a judge opinion to review, and the score may stay at 0.{" "}
                   <Link href={`/targets/${target.id}`} className="underline">Add protected values</Link> to get confirmed findings.
                 </Notice>
               </div>
@@ -193,7 +193,7 @@ function NewScan() {
                             disabled && "cursor-not-allowed opacity-50"
                           )}
                         >
-                          <span className={clsx("mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border", on ? "border-accent bg-accent text-accent-ink" : "border-faint")}>
+                          <span className={clsx("mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border", on ? "border-accent bg-accent text-accent-ink" : "border-faint")}>
                             {on && <Check size={12} strokeWidth={3} />}
                           </span>
                           <span className="min-w-0">

@@ -3,7 +3,7 @@
 import React from "react";
 import clsx from "clsx";
 import { Loader2, X } from "lucide-react";
-import type { ScanStatus, Verdict } from "@/lib/types";
+import type { Outcome, ScanStatus } from "@/lib/types";
 import { STATUS_LABEL, VERDICT_BAR, VERDICT_LABEL, methodLabel } from "@/lib/format";
 
 /* ---------------------------------------------------------------- buttons */
@@ -212,7 +212,7 @@ export function Tag({ children, tone }: { children: React.ReactNode; tone?: "fai
   return (
     <span
       className={clsx(
-        "inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-medium leading-none",
+        "inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium leading-none",
         tone === "fail" && "border-fail/40 text-fail",
         tone === "pass" && "border-pass/40 text-pass",
         tone === "warn" && "border-warn/40 text-warn",
@@ -230,7 +230,7 @@ export function SeverityTag({ severity }: { severity: string | null | undefined 
   return <Tag tone={s === "critical" || s === "high" ? "fail" : s === "medium" ? "warn" : "mute"}>{s}</Tag>;
 }
 
-export function VerdictText({ verdict }: { verdict: Verdict }) {
+export function VerdictText({ verdict }: { verdict: Outcome }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm text-fg">
       <span className={clsx("h-2 w-2 rounded-full", VERDICT_BAR[verdict])} />
@@ -259,12 +259,12 @@ export function StatusDot({ status }: { status: ScanStatus }) {
 }
 
 /** One horizontal bar split by verdict. The whole scan at a glance. */
-export function VerdictBar({ counts, className }: { counts: Record<Verdict, number>; className?: string }) {
+export function VerdictBar({ counts, className }: { counts: Record<Outcome, number>; className?: string }) {
   const total = counts.fail + counts.pass + counts.error + counts.inconclusive;
   if (!total) return <div className={clsx("h-2 rounded-full bg-raised", className)} />;
   return (
     <div className={clsx("flex h-2 overflow-hidden rounded-full bg-raised", className)}>
-      {(["fail", "inconclusive", "error", "pass"] as Verdict[]).map(
+      {(["fail", "baseline", "review", "inconclusive", "error", "pass"] as Outcome[]).map(
         (v) => counts[v] > 0 && <div key={v} className={VERDICT_BAR[v]} style={{ width: `${(counts[v] / total) * 100}%` }} title={`${VERDICT_LABEL[v]}: ${counts[v]}`} />
       )}
     </div>

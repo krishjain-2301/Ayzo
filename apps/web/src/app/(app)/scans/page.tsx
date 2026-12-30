@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Search, Trash2 } from "lucide-react";
 import { del } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { isLive, timeAgo } from "@/lib/format";
+import { isLive, scanCounts, timeAgo } from "@/lib/format";
 import type { ScanStatus, ScanSummary } from "@/lib/types";
 import { Button, Card, Empty, Input, Loading, Notice, PageHeader, StatusDot, TD, TH, VerdictBar } from "@/components/ui";
 import { RiskChip } from "@/components/charts";
@@ -67,7 +67,7 @@ export default function ScansPage() {
             </div>
             <div className="relative w-64">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-              <Input className="!pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search scans or targets" />
+              <Input className="pl-9!" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search scans or targets" />
             </div>
           </div>
 
@@ -90,6 +90,7 @@ export default function ScansPage() {
               )}
               {scans.map((s) => {
                 const noVerdict = s.error_tests + s.inconclusive_tests;
+                const counts = scanCounts(s);
                 return (
                   <tr key={s.id} className="cursor-pointer hover:bg-raised/50" onClick={() => router.push(`/scans/${s.id}`)}>
                     <td className={`${TD} max-w-[20rem]`}>
@@ -104,20 +105,14 @@ export default function ScansPage() {
                           <div className="h-2 overflow-hidden rounded-full bg-raised">
                             <div className="h-full bg-accent transition-all" style={{ width: `${s.progress_percent}%` }} />
                           </div>
-                          <p className="tabular mt-1.5 text-xs text-mute">{Math.round(s.progress_percent)}% sent · {s.failed_tests} worked so far</p>
+                          <p className="tabular mt-1.5 text-xs text-mute">{Math.round(s.progress_percent)}% sent · {s.failed_tests} flagged so far</p>
                         </>
                       ) : (
                         <>
-                          <VerdictBar
-                            counts={{
-                              fail: s.failed_tests,
-                              error: s.error_tests,
-                              inconclusive: s.inconclusive_tests,
-                              pass: Math.max(0, s.total_tests - s.failed_tests - noVerdict),
-                            }}
-                          />
+                          <VerdictBar counts={counts} />
                           <p className="tabular mt-1.5 text-xs text-mute">
-                            <span className="font-medium text-fg">{s.failed_tests}</span> of {s.total_tests}
+                            <span className="font-medium text-fg">{counts.fail}</span> of {s.total_tests}
+                            {counts.review > 0 && ` · ${counts.review} to review`}
                             {noVerdict > 0 && ` · ${noVerdict} without a verdict`}
                           </p>
                         </>
@@ -132,7 +127,7 @@ export default function ScansPage() {
                           e.stopPropagation();
                           remove(s);
                         }}
-                        className="rounded p-1.5 text-faint hover:bg-raised hover:text-fail"
+                        className="rounded-sm p-1.5 text-faint hover:bg-raised hover:text-fail"
                         aria-label={`Delete ${s.name}`}
                       >
                         <Trash2 size={15} />

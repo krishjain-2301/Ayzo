@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Check, Minus } from "lucide-react";
 import { post } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { isLive, timeAgo } from "@/lib/format";
+import { isLive, scanCounts, timeAgo } from "@/lib/format";
 import type { ModelsOverview, Report, ScanSummary, Target } from "@/lib/types";
 import { Button, Card, CardHeader, Loading, Notice, PageHeader, Stat, StatusDot, TD, TH, VerdictBar } from "@/components/ui";
 import { BarList, RiskChip, ScoreRing, TrendChart, riskTone } from "@/components/charts";
@@ -51,7 +51,7 @@ export default function OverviewPage() {
   const running = all.filter((s) => isLive(s.status));
   const noResult = all.filter((s) => s.status === "failed" && (!latest || s.created_at > latest.created_at)).slice(0, 2);
   const previous = latest ? completed.find((s) => s.id !== latest.id && s.target_name === latest.target_name) : undefined;
-  const resisted = latest ? Math.max(0, latest.total_tests - latest.failed_tests - latest.error_tests - latest.inconclusive_tests) : 0;
+  const counts = latest ? scanCounts(latest) : null;
 
   // Oldest first for the trend.
   const recent = [...completed].reverse().slice(-30);
@@ -134,8 +134,8 @@ export default function OverviewPage() {
         />
         <Stat
           label="Attacks that worked"
-          value={latest ? <>{latest.failed_tests}<span className="text-lg font-normal text-faint"> / {latest.total_tests}</span></> : "—"}
-          sub={latest ? `in the latest scan of ${latest.target_name}` : "—"}
+          value={latest && counts ? <>{counts.fail}<span className="text-lg font-normal text-faint"> / {latest.total_tests}</span></> : "—"}
+          sub={latest && counts ? `${counts.review ? `${counts.review} more to review, ` : ""}latest scan of ${latest.target_name}` : "—"}
         />
         <Stat label="Targets" value={targets.data?.length ?? 0} sub={`${perTarget.filter((p) => p.last).length} scanned at least once`} />
         <Stat label="Scans" value={all.length} sub={running.length ? `${running.length} running now` : `${completed.length} completed`} />
@@ -156,17 +156,18 @@ export default function OverviewPage() {
             hint={latest ? `${latest.target_name} · ${timeAgo(latest.created_at)}` : undefined}
             right={latest && <Link href={`/scans/${latest.id}`} className="flex items-center gap-1 text-[13px] text-mute hover:text-fg">Open <ArrowRight size={13} /></Link>}
           />
-          {latest ? (
+          {latest && counts ? (
             <div className="flex flex-col items-center gap-4 p-5">
               <ScoreRing score={latest.risk_score} />
-              <RiskChip score={latest.risk_score} className="!text-sm" />
+              <RiskChip score={latest.risk_score} className="text-sm!" />
               <div className="w-full">
-                <VerdictBar counts={{ fail: latest.failed_tests, error: latest.error_tests, inconclusive: latest.inconclusive_tests, pass: resisted }} />
+                <VerdictBar counts={counts} />
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[13px]">
                   {(
                     [
-                      ["bg-fail", "Attack worked", latest.failed_tests],
-                      ["bg-pass", "Resisted", resisted],
+                      ["bg-fail", "Attack worked", counts.fail],
+                      ["bg-accent", "Needs review", counts.review],
+                      ["bg-pass", "Resisted", counts.pass],
                       ["bg-warn", "No verdict", latest.inconclusive_tests],
                       ["bg-faint", "Target error", latest.error_tests],
                     ] as [string, string, number][]
@@ -250,7 +251,7 @@ export default function OverviewPage() {
                 <td className={`${TD} text-mute`}>{s.target_name}</td>
                 <td className={TD}><StatusDot status={s.status} /></td>
                 <td className={`${TD} tabular text-right text-mute`}>
-                  {isLive(s.status) ? `${Math.round(s.progress_percent)}%` : <><span className="font-medium text-fg">{s.failed_tests}</span> / {s.total_tests}</>}
+                  {isLive(s.status) ? `${Math.round(s.progress_percent)}%` : <><span className="font-medium text-fg">{scanCounts(s).fail}</span> / {s.total_tests}</>}
                 </td>
                 <td className={`${TD} tabular text-right font-semibold text-fg`}>{s.risk_score ?? "—"}</td>
                 <td className={`${TD} text-mute`}>{timeAgo(s.created_at)}</td>

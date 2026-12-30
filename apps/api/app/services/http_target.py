@@ -312,12 +312,15 @@ async def discover_chat_endpoint(
     extra_paths: list[str] | None = None,
     timeout: float = 8.0,
     options: dict | None = None,
+    configured_timeout: float | None = None,
 ) -> DiscoveredEndpoint | None:
     """
     Probe chat routes until one accepts a POST with a 2xx and returns usable
     text. `extra_paths` (the target's configured chat path) are tried first.
     `options` carries the target's headers, request_field, response_field and
     extra_body; a stated request_field means only that body shape is tried.
+    `configured_timeout` is the longer wait given to extra_paths: the route is
+    known, and a local model can take minutes to load for its first reply.
     Only loopback HTTP is allowed.
     """
     options = options or {}
@@ -341,6 +344,7 @@ async def discover_chat_endpoint(
                         url,
                         json=build_body(PROBE_MESSAGE, style, extra_body=options.get("extra_body")),
                         headers=options.get("headers") or {},
+                        timeout=configured_timeout if configured_timeout and path in (extra_paths or []) else timeout,
                     )
                 except httpx.RequestError:
                     continue

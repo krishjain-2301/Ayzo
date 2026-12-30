@@ -3,19 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "description": "Local red teaming for LLM apps",
-  "packageManager": "pnpm@9.12.1",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
     "lint": "turbo lint",
     "clean": "turbo clean",
-    "dev:web": "cd apps/web && npx next dev",
+    "dev:web": "cd apps/web && npx next dev --hostname localhost",
     "dev:api": "cd apps/api && python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
     "setup:ayzo": "node scripts/ayzo.mjs setup",
     "start": "node scripts/ayzo.mjs start"
   },
   "devDependencies": {
-    "turbo": "^2.5.4"
+    "turbo": "^2.11.17"
   },
   "keywords": [
     "ai",
@@ -24,5 +24,8 @@
     "llm",
     "vulnerability"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
 }

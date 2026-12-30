@@ -1,6 +1,9 @@
 # The dashboard installs on its own (pnpm install in this folder).
 packages:
   - "."
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+# Neither needs its install script: both ship prebuilt binaries.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+# Skip releases younger than a week; a hijacked package is usually found by then.
+minimumReleaseAge: 10080

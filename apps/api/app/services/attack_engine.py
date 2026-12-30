@@ -202,12 +202,12 @@ def success_rate(worked: int, judged: int) -> dict:
     }
 
 
-def _failed(status_reason: str, results: list[dict], counts: dict) -> dict:
+def _failed(status_reason: str, results: list[dict], counts: dict, findings: list[dict] | None = None) -> dict:
     return {
         "status": "failed",
         "error": status_reason,
         "results": results,
-        "findings": [],
+        "findings": findings or [],
         "risk_score": None,
         **counts,
     }
@@ -381,6 +381,8 @@ class AttackEngine:
                 "Check that the target answers 2xx and that the judge model is reachable.",
                 all_results,
                 {**counts, "controls": controls},
+                # No score, but a leak that was confirmed is still a leak.
+                self._generate_findings(all_results, categories),
             )
 
         findings = self._generate_findings(all_results, categories)

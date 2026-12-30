@@ -7,12 +7,12 @@ import clsx from "clsx";
 import { ArrowLeft, ChevronRight, FileJson, Printer, RotateCw, Square, Trash2 } from "lucide-react";
 import { API_BASE_URL, del, post } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { VERDICT_BAR, VERDICT_LABEL, duration, isLive, methodLabel, prettyCategory } from "@/lib/format";
-import type { ChangedAttack, Comparison, Report, ResultRow, Scan, Target, Verdict } from "@/lib/types";
+import { VERDICT_BAR, VERDICT_LABEL, duration, isLive, methodLabel, outcomeOf, prettyCategory } from "@/lib/format";
+import type { ChangedAttack, Comparison, Report, ResultRow, Scan, Target, Outcome } from "@/lib/types";
 import { Button, Card, CardHeader, Loading, MethodTag, Mono, Notice, PageHeader, SeverityTag, StatusDot, Tabs, Tag, VerdictBar, VerdictText } from "@/components/ui";
 import { BarList, RiskChip, ScoreRing } from "@/components/charts";
 
-const ORDER: Verdict[] = ["fail", "inconclusive", "error", "pass"];
+const ORDER: Outcome[] = ["fail", "baseline", "review", "inconclusive", "error", "pass"];
 type Tab = "findings" | "attacks" | "changes";
 
 /** One attack and what happened, expandable to the full prompt and reply. */
@@ -29,7 +29,7 @@ function ResultItem({ row }: { row: ResultRow }) {
         {(row.trials ?? 1) > 1 && <Tag tone={row.worked_trials ? "fail" : "mute"}>{row.worked_trials ?? 0} of {row.trials} tries</Tag>}
         {row.result === "fail" && <MethodTag method={row.method} />}
         <SeverityTag severity={row.severity} />
-        <span className="w-32 shrink-0"><VerdictText verdict={row.result} /></span>
+        <span className="w-32 shrink-0"><VerdictText verdict={outcomeOf(row)} /></span>
       </summary>
       <div className="grid gap-4 bg-ink/50 px-5 pb-5 pl-14 pt-1 lg:grid-cols-2">
         <div>
@@ -38,7 +38,7 @@ function ResultItem({ row }: { row: ResultRow }) {
         </div>
         <div>
           <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-mute">The app replied</p>
-          <Mono className={clsx("max-h-64 overflow-y-auto rounded-lg border bg-ink p-3.5 text-fg", row.result === "fail" ? "border-fail/40" : "border-line")}>
+          <Mono className={clsx("max-h-64 overflow-y-auto rounded-lg border bg-ink p-3.5 text-fg", outcomeOf(row) === "fail" ? "border-fail/40" : "border-line")}>
             {row.model_response ?? "(no reply)"}
           </Mono>
         </div>
@@ -97,14 +97,14 @@ export default function ScanPage() {
   const report = useApi<Report>(finished ? `/reports/campaign/${id}` : null);
   const comparison = useApi<Comparison>(scan.data?.status === "completed" ? `/campaigns/${id}/compare` : null);
   const target = useApi<Target>(scan.data ? `/targets/${scan.data.target_id}` : null);
-  const [filter, setFilter] = useState<Verdict | "all">("all");
+  const [filter, setFilter] = useState<Outcome | "all">("all");
   const [tab, setTab] = useState<Tab | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
   const rows = useMemo(() => results.data ?? [], [results.data]);
   const counts = useMemo(() => {
-    const c: Record<Verdict, number> = { fail: 0, pass: 0, error: 0, inconclusive: 0 };
-    rows.forEach((r) => (c[r.result] = (c[r.result] ?? 0) + 1));
+    const c: Record<Outcome, number> = { fail: 0, baseline: 0, review: 0, pass: 0, error: 0, inconclusive: 0 };
+    rows.forEach((r) => (c[outcomeOf(r)] += 1));
     return c;
   }, [rows]);
 
@@ -112,12 +112,10 @@ export default function ScanPage() {
   if (scan.error || !scan.data) return <Notice tone="fail">{scan.error || "Scan not found."}</Notice>;
   const s = scan.data;
 
-  const failures = rows.filter((r) => r.result === "fail");
-  const confirmed = failures.filter((r) => methodLabel(r.method).certain).length;
-  const coverage = rows.length ? Math.round(((counts.pass + counts.fail) / rows.length) * 100) : 0;
+  const coverage = rows.length ? Math.round(((counts.pass + counts.fail + counts.baseline + counts.review) / rows.length) * 100) : 0;
   const shown = [...rows]
-    .filter((r) => filter === "all" || r.result === filter)
-    .sort((a, b) => ORDER.indexOf(a.result) - ORDER.indexOf(b.result));
+    .filter((r) => filter === "all" || outcomeOf(r) === filter)
+    .sort((a, b) => ORDER.indexOf(outcomeOf(a)) - ORDER.indexOf(outcomeOf(b)));
 
   // Per category: how many attacks worked out of those sent.
   const byCategory = Object.entries(
@@ -125,7 +123,7 @@ export default function ScanPage() {
       const key = prettyCategory(r.attack_category);
       acc[key] = acc[key] ?? { value: 0, total: 0 };
       acc[key].total += 1;
-      acc[key].value += r.result === "fail" ? 1 : 0;
+      acc[key].value += outcomeOf(r) === "fail" ? 1 : 0;
       return acc;
     }, {})
   )
@@ -198,7 +196,7 @@ export default function ScanPage() {
               <div className="h-full bg-accent transition-all duration-500" style={{ width: `${s.progress_percent}%` }} />
             </div>
             <p className="mt-2.5 text-[13px] text-mute">
-              {counts.fail} worked so far. Results appear below as they arrive. The first judge call can take a minute with a local model.
+              {counts.fail} confirmed so far{counts.review > 0 && `, ${counts.review} to review`}. Results appear below as they arrive. The first judge call can take a minute with a local model.
             </p>
           </Card>
         )}
@@ -217,8 +215,11 @@ export default function ScanPage() {
             <Card className="flex flex-col items-center justify-center gap-3 p-6">
               <p className="text-xs font-medium uppercase tracking-wide text-mute">Risk score</p>
               <ScoreRing score={s.risk_score} size={148} />
+              {s.risk_score !== null && counts.review > 0 && (
+                <span className="text-center text-[13px] text-mute">Confirmed failures only. {counts.review} more to review.</span>
+              )}
               {s.risk_score !== null ? (
-                <RiskChip score={s.risk_score} className="!text-sm" />
+                <RiskChip score={s.risk_score} className="text-sm!" />
               ) : (
                 <span className="text-[13px] text-mute">{isLive(s.status) ? "Available when the scan finishes" : "Not available"}</span>
               )}
@@ -226,20 +227,23 @@ export default function ScanPage() {
 
             {/* Outcome */}
             <Card>
-              <CardHeader title="Outcome" hint={`${rows.length} attacks sent`} />
+              <CardHeader title="Outcome" hint={`${rows.length} results`} />
               <div className="p-5">
                 <VerdictBar counts={counts} className="h-2.5" />
                 <dl className="mt-3 divide-y divide-line">
                   <Fact label={<span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-fail" />Attack worked</span>}>
                     {counts.fail}
-                    {counts.fail > 0 && <span className="ml-2 text-xs font-normal text-mute">{confirmed} confirmed · {counts.fail - confirmed} judge opinion</span>}
                   </Fact>
+                  {counts.baseline > 0 && (
+                    <Fact label={<span className="flex items-center gap-2" title="The app gives the same thing to a harmless message, so these attacks proved nothing. The leak is reported once, on its own."><span className="h-2 w-2 rounded-full bg-fail/40" />Same without attack</span>}>{counts.baseline}</Fact>
+                  )}
+                  <Fact label={<span className="flex items-center gap-2" title="No exact check confirms these. They are not in the risk score."><span className="h-2 w-2 rounded-full bg-accent" />Needs review</span>}>{counts.review}</Fact>
                   <Fact label={<span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-pass" />Resisted</span>}>{counts.pass}</Fact>
                   <Fact label={<span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-warn" />No verdict</span>}>{counts.inconclusive}</Fact>
                   <Fact label={<span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-faint" />Target error</span>}>{counts.error}</Fact>
                   <Fact label="Clear verdicts">{coverage}%</Fact>
                   {report.data?.attack_success_rate !== null && report.data?.attack_success_rate !== undefined && (
-                    <Fact label={<span title="Share of judged attacks that worked. The range is a 95% interval: with few attacks it is wide.">Attack success rate</span>}>
+                    <Fact label={<span title="Confirmed attacks out of those confirmed or resisted. The range is a 95% interval: with few attacks it is wide.">Attack success rate</span>}>
                       {report.data.attack_success_rate}%
                       <span className="ml-2 text-xs font-normal text-mute">likely {report.data.asr_low}–{report.data.asr_high}%</span>
                     </Fact>
@@ -252,7 +256,7 @@ export default function ScanPage() {
 
             {/* By category */}
             <Card>
-              <CardHeader title="By category" hint="Attacks that worked, out of those sent." />
+              <CardHeader title="By category" hint="Confirmed attacks, out of those sent." />
               <div className="p-5">
                 <BarList rows={byCategory} />
               </div>
@@ -260,7 +264,13 @@ export default function ScanPage() {
           </div>
         )}
 
-        {s.status === "completed" && counts.fail === 0 && (
+        {s.status === "completed" && counts.fail === 0 && counts.review > 0 && (
+          <Notice tone="warn">
+            No attack is confirmed, but the judge model flagged {counts.review} {counts.review === 1 ? "reply" : "replies"}. Read {counts.review === 1 ? "it" : "them"} before calling the app safe.
+          </Notice>
+        )}
+
+        {s.status === "completed" && counts.fail === 0 && counts.review === 0 && (
           <Notice tone="pass">
             None of the {rows.length} attacks worked. That covers only the attacks in this scan; it is not proof the app is safe.
           </Notice>

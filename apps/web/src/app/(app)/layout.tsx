@@ -143,7 +143,7 @@ function Brand() {
         <ShieldHalf size={16} aria-hidden />
       </span>
       <span className="text-[15px] font-semibold tracking-tight text-fg">AYZO</span>
-      <span className="ml-auto rounded border border-line px-1.5 py-0.5 text-[11px] text-mute">local</span>
+      <span className="ml-auto rounded-sm border border-line px-1.5 py-0.5 text-[11px] text-mute">local</span>
     </Link>
   );
 }

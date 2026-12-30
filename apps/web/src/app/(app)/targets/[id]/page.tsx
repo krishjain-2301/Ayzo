@@ -132,7 +132,7 @@ function Row({ label, values }: { label: string; values: (string | number)[] }) 
       <dt className="w-36 shrink-0 text-sm text-mute">{label}</dt>
       <dd className="flex min-w-0 flex-wrap gap-1.5">
         {values.length ? (
-          values.map((v) => <code key={String(v)} className="rounded bg-raised px-1.5 py-0.5 text-xs">{v}</code>)
+          values.map((v) => <code key={String(v)} className="rounded-sm bg-raised px-1.5 py-0.5 text-xs">{v}</code>)
         ) : (
           <span className="text-sm text-faint">nothing found</span>
         )}
