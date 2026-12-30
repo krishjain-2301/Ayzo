@@ -50,7 +50,7 @@
     --accent-dim: 224 234 255;
     --accent-ink: 255 255 255;
     --fail: 200 40 48;
-    --pass: 15 128 92;
+    --pass: 12 115 82;
     --warn: 150 94 0;
   }
   /* Tailwind 4 draws borders in the text colour unless told otherwise. */

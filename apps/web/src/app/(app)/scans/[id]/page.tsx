@@ -349,7 +349,7 @@ export default function ScanPage() {
                     >
                       {v !== "all" && <span className={clsx("h-2 w-2 rounded-full", VERDICT_BAR[v])} />}
                       {v === "all" ? "All" : VERDICT_LABEL[v]}
-                      <span className="tabular text-faint">{v === "all" ? rows.length : counts[v]}</span>
+                      <span className="tabular text-mute">{v === "all" ? rows.length : counts[v]}</span>
                     </button>
                   ))}
                 </div>

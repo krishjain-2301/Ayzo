@@ -151,7 +151,7 @@ test("settings lists local models and refuses an online model without a key", as
 
   // Picking an online model with no key asks for the key in place; nothing changes yet.
   const inUse = await page.getByText("In use now").first().locator("xpath=following-sibling::p[1]").innerText();
-  await page.getByRole("button", { name: "gpt-4o-mini" }).first().click();
+  await page.getByRole("button", { name: "gpt-5.4-mini" }).first().click();
   await expect(page.getByText(/paste your OpenAI API key/).first()).toBeVisible();
   await expect(page.getByText("In use now").first().locator("xpath=following-sibling::p[1]")).toHaveText(inUse);
 });

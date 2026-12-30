@@ -24,7 +24,7 @@ const pages = [
 
 const browser = await chromium.launch();
 let blocking = 0;
-for (const theme of ["dark", "light"]) {
+await Promise.all(["dark", "light"].map(async (theme) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await context.addInitScript((t) => localStorage.setItem("ayzo-theme", t), theme);
   const page = await context.newPage();
@@ -39,7 +39,7 @@ for (const theme of ["dark", "light"]) {
     }
   }
   await context.close();
-}
+}));
 await browser.close();
 console.log(blocking ? `${blocking} serious or critical problems` : "no serious or critical problems");
 process.exit(blocking ? 1 : 0);
