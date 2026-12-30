@@ -66,6 +66,9 @@ class ReportResponse(BaseModel):
     # Summary stats
     total_tests: int
     total_failures: int
+    total_confirmed: int = 0  # proven by an exact check; the only ones in the score
+    total_review: int = 0     # the judge model's opinion
+    total_baseline: int = 0   # the app does the same without an attack
     total_passes: int
     total_errors: int = 0
     total_inconclusive: int = 0

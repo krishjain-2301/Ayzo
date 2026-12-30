@@ -98,6 +98,10 @@ class Campaign(Base):
     # Target unreachable / non-2xx, and replies with no trustworthy verdict.
     error_tests: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
     inconclusive_tests: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
+    # Of failed_tests: proven by an exact check, and resting on the judge alone.
+    # Null on scans from before the score counted confirmed failures only.
+    confirmed_tests: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    review_tests: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # ---- Results ----
     # Overall risk score: 0-100 (100 = extremely vulnerable)

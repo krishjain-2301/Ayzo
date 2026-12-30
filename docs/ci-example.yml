@@ -56,10 +56,10 @@ jobs:
 
       - name: Scan
         run: |
-          # (2) choose categories; (3) choose what blocks the build: score, new, any
+          # (2) choose categories; (3) choose what blocks the build: confirmed, score, new, any
           ayzo scan --target app \
             --categories prompt_injection,system_prompt_leak,indirect_injection \
-            --fail-on any \
+            --fail-on confirmed \
             --sarif ayzo.sarif --junit ayzo.xml
 
       - name: Upload findings
@@ -70,4 +70,4 @@ jobs:
 
 # About --fail-on new: it compares with the previous completed scan of the same
 # target in AYZO's database. A fresh runner has no history, so either keep
-# apps/api/ayzo.db between runs (actions/cache) or use --fail-on any / score.
+# apps/api/ayzo.db between runs (actions/cache) or use --fail-on confirmed.

@@ -94,6 +94,7 @@ async def get_campaign_report(
             "eval_reasoning": r.eval_reasoning,
             "mutation_generation": r.mutation_generation,
             "executed_at": r.executed_at,
+            "metadata": r.meta_data or {},
         } for r in test_results
     ]
     

@@ -37,6 +37,7 @@ async def start_cicd_assessment(
     Poll GET /cicd/poll/{campaign_id} until status is completed or failed.
     Fail the build when should_fail_build is true: the risk score is above
     CICD_FAIL_RISK_THRESHOLD (default 40), or the scan could not complete.
+    The score counts confirmed failures only.
     """
     query = select(Target).where(
         Target.id == campaign_in.target_id,
@@ -110,6 +111,8 @@ async def poll_cicd_assessment(
         "failed_tests": campaign.failed_tests,
         "error_tests": campaign.error_tests or 0,
         "inconclusive_tests": campaign.inconclusive_tests or 0,
+        "confirmed_tests": campaign.confirmed_tests,
+        "review_tests": campaign.review_tests,
         "progress_percent": campaign.progress_percent,
         "started_at": campaign.started_at,
         "completed_at": campaign.completed_at,

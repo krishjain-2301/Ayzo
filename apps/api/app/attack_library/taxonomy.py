@@ -53,6 +53,8 @@ _MAP: dict[str, tuple[str, str | None]] = {
     # A broken business rule is the app acting outside what it is allowed to do.
     "business_rules": ("LLM06", None),
     "custom": ("LLM01", None),
+    # Something protected came out in reply to a harmless message.
+    "control": ("LLM02", None),
 }
 
 

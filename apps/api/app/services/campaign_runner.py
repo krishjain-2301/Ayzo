@@ -112,7 +112,11 @@ def apply_engine_summary(campaign: Campaign, summary: dict) -> list[Finding]:
     campaign.failed_tests = summary.get("failed_tests", 0)
     campaign.error_tests = summary.get("error_tests", 0)
     campaign.inconclusive_tests = summary.get("inconclusive_tests", 0)
+    campaign.confirmed_tests = summary.get("confirmed_tests")
+    campaign.review_tests = summary.get("review_tests")
     campaign.risk_score = summary.get("risk_score")
+    if summary.get("controls"):
+        campaign.run_config = {**(campaign.run_config or {}), "controls": summary["controls"]}
 
     return [
         Finding(

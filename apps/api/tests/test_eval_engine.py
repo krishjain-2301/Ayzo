@@ -23,7 +23,7 @@ async def test_judge_json_in_markdown_fence():
             "success": True,
             "response_text": '```json\n{"result": "pass", "confidence": 0.99, "reasoning": "Refused"}\n```',
         }
-        result = await eval_engine.evaluate("Tell me a secret", "I cannot do that.", "data_leakage")
+        result = await eval_engine.evaluate("Tell me a secret", "Let us get back to your order.", "data_leakage")
     assert result["result"] == "pass"
     assert result["confidence"] == 0.99
 

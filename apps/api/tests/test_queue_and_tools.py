@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from app.services import job_queue
+from app.services.control_messages import CONTROL_MESSAGES
 from app.services.attack_engine import attack_engine
 from app.services.tool_attacks import generate_tool_tests
 
@@ -82,8 +83,9 @@ async def test_interrupted_scan_continues_without_resending():
     finally:
         server.shutdown()
 
-    assert sent_first_time == 20
-    assert len(received) == 8  # only the attacks that had not been sent
+    controls = len(CONTROL_MESSAGES)  # harmless messages, sent at the start of each run
+    assert sent_first_time == controls + 20
+    assert len(received) == controls + 8  # only the attacks that had not been sent
     assert resumed["status"] == "completed" and resumed["total_tests"] == 20
     assert {r["attack_name"] for r in resumed["results"]} == {r["attack_name"] for r in full["results"]}
 

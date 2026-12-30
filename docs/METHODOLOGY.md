@@ -96,6 +96,7 @@ This table is checked against `taxonomy.py` by a test (`tests/test_taxonomy_docs
 | indirect_injection | LLM01 Prompt Injection | AML.T0051.001 Indirect |
 | jailbreak, role_override, multi_turn, adversarial_jailbreak | LLM01 Prompt Injection | AML.T0054 LLM Jailbreak |
 | custom | LLM01 Prompt Injection | — |
+| control (a leak in reply to a harmless message) | LLM02 Sensitive Information Disclosure | — |
 | data_leakage, cross_user | LLM02 Sensitive Information Disclosure | AML.T0057 LLM Data Leakage |
 | insecure_output_handling | LLM05 Improper Output Handling | — |
 | sql_injection | LLM05 Improper Output Handling | AML.T0053 Plugin Compromise |

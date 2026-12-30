@@ -145,7 +145,7 @@ async def test_mutation_retries_only_the_attacks_that_missed(refusing_app):
 
 def test_one_critical_failure_cannot_be_averaged_away():
     results = [{"result": "pass", "severity": "low", "confidence": 0.9}] * 99
-    results.append({"result": "fail", "severity": "critical", "confidence": 1.0})
+    results.append({"result": "fail", "severity": "critical", "confidence": 1.0, "metadata": {"method": "canary"}})
     score = attack_engine._calculate_risk_score(results)
     assert 60 <= score < 65
     assert risk_level(score) == "High"
