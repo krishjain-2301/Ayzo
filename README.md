@@ -68,9 +68,11 @@ It uses no judge model by default, so it needs no API key and fails only on what
 
 | | |
 |---|---|
+| [Illustrated guide (PDF)](docs/AYZO-Complete-Guide.pdf) | Every feature with a screenshot, how to test it, the result and the fix |
 | [Guide](docs/GUIDE.md) | Every option, target settings, recording tool calls, judge models, API |
 | [Methodology](docs/METHODOLOGY.md) | How verdicts and the score are made, and where they can be wrong |
 | [Real apps](docs/REAL_APPS.md) | Scans of apps we did not write, misses included |
+| [December results](docs/RESULTS_DECEMBER_2026.md) | The same apps again, with the new scoring and attacks |
 | [Comparison](docs/COMPARISON.md) | AYZO next to garak and promptfoo |
 | [Attack sources](docs/ATTACK_SOURCES.md) | Where the attacks come from, and their licences |
 

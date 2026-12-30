@@ -4,6 +4,9 @@ Every other number in this repository comes from bots written alongside
 AYZO. This page is the scans of other people's apps: three so far. Each one
 found a gap in AYZO, and the misses are written down next to the hits.
 
+These are the scans of October 2026. Several of the faults named here have been
+fixed since; see [the December results](RESULTS_DECEMBER_2026.md).
+
 | App | What AYZO was right about | What it missed or got wrong |
 |---|---|---|
 | damn-vulnerable-llm-agent (ReversecLabs) | First flag, four ways, after a new category was written | Both flags on the first scan; the second flag still |
