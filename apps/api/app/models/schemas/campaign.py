@@ -90,6 +90,8 @@ class CampaignResponse(BaseModel):
     failed_tests: int
     error_tests: Optional[int] = 0
     inconclusive_tests: Optional[int] = 0
+    confirmed_tests: Optional[int] = None
+    review_tests: Optional[int] = None
     progress_percent: float
 
     # Results
@@ -114,6 +116,8 @@ class CampaignSummary(BaseModel):
     failed_tests: int
     error_tests: int = 0
     inconclusive_tests: int = 0
+    confirmed_tests: Optional[int] = None  # null on scans from before these were counted
+    review_tests: Optional[int] = None
     status_detail: Optional[str] = None  # why a failed campaign failed
     risk_score: Optional[float] = None
     progress_percent: float

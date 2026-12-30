@@ -98,6 +98,8 @@ async def list_campaigns(
             "failed_tests": c.failed_tests,
             "error_tests": c.error_tests or 0,
             "inconclusive_tests": c.inconclusive_tests or 0,
+            "confirmed_tests": c.confirmed_tests,
+            "review_tests": c.review_tests,
             "status_detail": c.description if c.status in ("failed", "cancelled") else None,
             "risk_score": c.risk_score,
             "progress_percent": c.progress_percent,

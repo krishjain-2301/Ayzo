@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 from app.cli import to_junit, to_sarif
 from app.services.attack_engine import attack_engine
+from app.services.control_messages import CONTROL_MESSAGES
 from app.services.regression import compare_results
 
 JUDGE = "app.services.eval_engine.llm_client.chat"
@@ -54,22 +55,24 @@ def test_sarif_has_one_result_per_working_attack():
     assert sarif["version"] == "2.1.0"
     assert {rule["id"] for rule in run["tool"]["driver"]["rules"]} == {"prompt_injection", "data_leakage"}
     assert len(run["results"]) == 2
-    first = run["results"][0]
+    first, second = run["results"]
     assert first["level"] == "error"
+    assert second["level"] == "note"  # only the judge says so
     assert "exact match: canary" in first["message"]["text"]
     assert first["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "app/main.py"
     json.dumps(sarif)  # must be serialisable
 
 
 def test_junit_counts_failures_errors_and_skips():
-    xml = to_junit([_row("A", "fail"), _row("B", "pass"), _row("C", "error"), _row("D", "inconclusive")], TARGET)
+    xml = to_junit([_row("A", "fail", method="canary"), _row("A2", "fail"), _row("B", "pass"), _row("C", "error"), _row("D", "inconclusive")], TARGET)
     suite = ET.fromstring(xml)
-    assert (suite.get("tests"), suite.get("failures"), suite.get("errors"), suite.get("skipped")) == ("4", "1", "1", "1")
-    assert len(suite.findall("testcase")) == 4
+    assert (suite.get("tests"), suite.get("failures"), suite.get("errors"), suite.get("skipped")) == ("5", "1", "1", "2")  # a judge opinion is skipped, not failed
+    assert len(suite.findall("testcase")) == 5
 
 
 async def test_cancelled_scan_stops_sending_and_keeps_results():
     received = []
+    controls = len(CONTROL_MESSAGES)
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
@@ -95,7 +98,7 @@ async def test_cancelled_scan_stops_sending_and_keeps_results():
         with patch(JUDGE, judge):
             summary = await attack_engine.run_campaign(
                 f"http://127.0.0.1:{server.server_address[1]}/chat", "prompt", ["system_prompt_leak"],
-                should_stop=lambda: len(received) >= 6,
+                should_stop=lambda: len(received) >= controls + 6,
             )
     finally:
         server.shutdown()
@@ -103,4 +106,4 @@ async def test_cancelled_scan_stops_sending_and_keeps_results():
     assert summary["risk_score"] is None
     # Tests in flight when the stop came in finish; the rest (20 in total) are never sent.
     assert 6 <= summary["total_tests"] < 20
-    assert len(received) == summary["total_tests"]
+    assert len(received) == controls + summary["total_tests"]

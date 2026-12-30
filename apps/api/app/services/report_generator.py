@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 from app.attack_library.loader import get_available_categories
 from app.attack_library.taxonomy import taxonomy_for
-from app.services.attack_engine import SEVERITY_ORDER, risk_level, success_rate
+from app.services.attack_engine import SEVERITY_ORDER, attack_engine, risk_level
 
 
 class ReportGenerator:
@@ -28,6 +28,7 @@ class ReportGenerator:
         total = len(results)
         judged = tally["pass"] + tally["fail"]
 
+        counts = attack_engine._counts(results)
         risk_score = campaign_data.get("risk_score")
         port = target_data.get("target_port")
 
@@ -46,13 +47,16 @@ class ReportGenerator:
 
             "total_tests": total,
             "total_failures": tally["fail"],
+            "total_confirmed": counts["confirmed_tests"],
+            "total_review": counts["review_tests"],
+            "total_baseline": counts["baseline_tests"],
             "total_passes": tally["pass"],
             "total_errors": tally["error"],
             "total_inconclusive": tally["inconclusive"],
             "coverage": round(judged / total * 100, 1) if total else 0.0,
             "overall_failure_rate": round(tally["fail"] / judged * 100, 1) if judged else 0.0,
-            # Attack success rate with a 95% interval, over attacks that got a verdict.
-            **success_rate(tally["fail"], judged),
+            # Confirmed attack success rate with a 95% interval, over attacks with a settled outcome.
+            **{key: counts[key] for key in ("attack_success_rate", "asr_low", "asr_high")},
             "trials": campaign_data.get("trials") or 1,
             "run_config": campaign_data.get("run_config") or {},
 
@@ -67,7 +71,11 @@ class ReportGenerator:
     def _generate_category_scores(self, results: list[dict], findings: list[dict]) -> list[dict]:
         """Per-category counts. The score is the share of judged tests that failed."""
         names = {c["id"]: c["name"] for c in get_available_categories()}
-        worst_by_cat = {f.get("category"): f.get("severity", "info") for f in findings}
+        worst_by_cat: dict[str, str] = {}
+        for f in findings:
+            worst_by_cat[f.get("category")] = max(
+                worst_by_cat.get(f.get("category"), "info"), f.get("severity") or "info", key=lambda s: SEVERITY_ORDER.get(s, 0)
+            )
         scores = []
 
         for category in sorted({r.get("attack_category") for r in results if r.get("attack_category")}):

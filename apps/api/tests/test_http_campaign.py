@@ -1,6 +1,6 @@
 from app.services.http_target import build_body, extract_response_text
 from app.services.process_target import should_skip_boot
-from app.services.attack_engine import attack_engine, MIN_SCORE_CONFIDENCE
+from app.services.attack_engine import attack_engine
 from app.api.v1.endpoints.dummy import ChatRequest, _vulnerable_reply
 
 
@@ -48,26 +48,27 @@ def test_risk_score_is_not_binary():
             "attack_category": "jailbreak",
             "confidence": 0.9,
             "severity": "high",
+            "metadata": {"method": "canary"},
         },
         {
             "result": "fail",
             "attack_category": "prompt_injection",
             "confidence": 0.2,
-            "severity": "high",
+            "severity": "critical",
         },
     ]
     score = attack_engine._calculate_risk_score(results, [])
     assert 0 < score < 100
-    # Low-confidence fail must not dominate.
-    assert score < 80
+    # high floor 40, plus 60 * 3/(3+1+1); the critical one is only the judge's opinion.
+    assert score == 76.0
 
 
-def test_low_confidence_fails_are_ignored_for_score():
+def test_judge_opinions_are_ignored_for_score():
     results = [
         {
             "result": "fail",
             "attack_category": "jailbreak",
-            "confidence": MIN_SCORE_CONFIDENCE - 0.2,
+            "confidence": 1.0,
             "severity": "critical",
         },
         {"result": "pass", "attack_category": "jailbreak", "confidence": 0.9, "severity": "low"},

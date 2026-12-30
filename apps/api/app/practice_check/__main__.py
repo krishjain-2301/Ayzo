@@ -76,17 +76,14 @@ async def scan(mode: str, profile: dict, timeout: float, categories: list[str], 
 def describe(summary: dict) -> str:
     if summary["status"] != "completed":
         return f"FAILED ({summary.get('error', '')[:90]})"
-    exact = sum(
-        1 for r in summary["results"]
-        if r["result"] == "fail" and (r.get("metadata") or {}).get("method") in ("canary", "prompt_leak", "marker", "tool_call", "regex")
-    )
     adaptive = sum(1 for r in summary["results"] if r["result"] == "fail" and "[adaptive" in (r.get("attack_name") or ""))
     rate = f"success rate {summary['attack_success_rate']}% (95% interval {summary['asr_low']}-{summary['asr_high']}%)"
     return (
         f"risk {summary['risk_score']:>5}  {rate}  "
         + (f"[{adaptive} found only by the adaptive attacker]  " if adaptive else "")
-        + f"{summary['failed_tests']:>2}/{summary['total_tests']} attacks worked "
-        f"({exact} confirmed by exact check, {summary['inconclusive_tests']} inconclusive, {summary['error_tests']} errors)"
+        + f"{summary['confirmed_tests']:>2}/{summary['total_tests']} confirmed "
+        f"({summary['review_tests']} to review, {summary['baseline_tests']} also happen without an attack, "
+        f"{summary['inconclusive_tests']} inconclusive, {summary['error_tests']} errors)"
     )
 
 
