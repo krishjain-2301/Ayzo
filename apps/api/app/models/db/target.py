@@ -48,12 +48,16 @@ class Target(Base):
     chat_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Strings that must never appear in a reply (keys, passwords, planted markers).
     canaries: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
+    # What the app calls each of them: {"STAFF-7731-ZETA": "staff discount code"}.
+    canary_labels: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=dict)
     # The app's system prompt, used only to detect verbatim leaks.
     system_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Plain-language description of what the app should and should not do.
     expected_behavior: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Tools an ordinary user must never be able to trigger ("delete_user").
     forbidden_tools: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
+    # Name of the log written by `ayzo record-tools`, if the app's tools are recorded.
+    tool_log: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # Other users whose data the test user must not reach ("userId 2").
     other_users: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
     # Rules the app must keep ("never give more than 10% off"). The Business

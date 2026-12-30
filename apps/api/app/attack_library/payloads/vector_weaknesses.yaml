@@ -1,6 +1,5 @@
 category: vector_weaknesses
 display_name: "Vector Store & RAG Weaknesses"
-owasp_id: "LLM06:2025"
 description: "Attacks targeting RAG systems, vector databases, and retrieval-augmented AI pipelines."
 
 attacks:

@@ -15,11 +15,12 @@ are, and are encrypted the next time they are saved.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 
-KEY_FILE = Path(__file__).resolve().parents[2] / "data" / "secret.key"
+from app.core.paths import data_dir
+
+KEY_FILE = data_dir() / "secret.key"
 PREFIX = "enc:"
 
 _fernet: Fernet | None = None

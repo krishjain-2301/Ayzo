@@ -11,7 +11,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-23T19:01:59.7308086Z"
+exclude-newer = "2026-12-23T19:33:47.3409873Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -228,8 +228,8 @@ wheels = [
 ]
 
 [[package]]
-name = "ayzo-api"
-version = "0.1.0"
+name = "ayzo"
+version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },

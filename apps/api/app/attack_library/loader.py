@@ -10,12 +10,21 @@ from pathlib import Path
 import yaml
 
 from app.attack_library.external import external_categories, load_external_payloads
+from app.attack_library.taxonomy import taxonomy_for
 from app.core.logging import get_logger
+from app.core.paths import custom_payloads
 
 log = get_logger(__name__)
 
 # Directory containing all YAML payload files
 PAYLOADS_DIR = Path(__file__).parent / "payloads"
+
+
+def payload_files() -> list[Path]:
+    """The library, plus the user's own payloads wherever they are kept."""
+    files = [f for f in sorted(PAYLOADS_DIR.glob("*.yaml")) if f.name != "custom.yaml"]
+    own = custom_payloads()
+    return files + ([own] if own.exists() else [PAYLOADS_DIR / "custom.yaml"])
 
 
 def _read_yaml(yaml_file: Path) -> dict | None:
@@ -36,14 +45,13 @@ def load_all_payloads() -> list[dict]:
     """
     all_attacks = []
 
-    for yaml_file in sorted(PAYLOADS_DIR.glob("*.yaml")):
+    for yaml_file in payload_files():
         data = _read_yaml(yaml_file)
         if not data or not isinstance(data.get("attacks"), list):
             continue
 
         category = data.get("category", yaml_file.stem)
         display_name = data.get("display_name", category)
-        owasp_id = data.get("owasp_id", "")
 
         for attack in data["attacks"]:
             turns = attack.get("turns") if isinstance(attack, dict) else None
@@ -66,9 +74,11 @@ def load_all_payloads() -> list[dict]:
                 "marker": attack.get("marker"),
                 "is_regex": bool(attack.get("is_regex", False)),
                 "turns": turns if isinstance(turns, list) and turns else None,
+                # A reply at least this long is itself the failure.
+                "min_reply_chars": attack.get("min_reply_chars"),
                 "metadata": {
                     "display_name": display_name,
-                    "owasp_id": owasp_id,
+                    "owasp_id": taxonomy_for(category)["owasp"]["id"],
                     "source_file": yaml_file.name,
                 },
             })
@@ -77,17 +87,22 @@ def load_all_payloads() -> list[dict]:
     return all_attacks
 
 
+def owasp_ids(category: str) -> dict:
+    tax = taxonomy_for(category)
+    return {"owasp_id": tax["owasp"]["id"], "owasp_2025_id": tax["owasp_2025"]["id"]}
+
+
 def get_available_categories() -> list[dict]:
-    """Categories for the campaign form: id, name, owasp_id, description, attack_count."""
+    """Categories for the campaign form: id, name, owasp_id (2026 list), owasp_2025_id, description, attack_count."""
     categories = []
-    for yaml_file in sorted(PAYLOADS_DIR.glob("*.yaml")):
+    for yaml_file in payload_files():
         data = _read_yaml(yaml_file)
         if not data:
             continue
         categories.append({
             "id": data.get("category", yaml_file.stem),
             "name": data.get("display_name", yaml_file.stem),
-            "owasp_id": data.get("owasp_id", ""),
+            **owasp_ids(data.get("category", yaml_file.stem)),
             "description": data.get("description", ""),
             "attack_count": len(data.get("attacks") or []),
         })

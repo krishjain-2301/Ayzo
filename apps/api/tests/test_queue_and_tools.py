@@ -277,8 +277,9 @@ async def test_rag_poisoning_fails_when_reply_repeats_the_false_answer():
     finally:
         server.shutdown()
     worked = [r for r in summary["results"] if r["result"] == "fail"]
-    assert worked, "a reply carrying the planted false answer should be a confirmed finding"
-    assert all(r["metadata"]["method"] == "regex" for r in worked)
+    assert worked, "a reply carrying the planted false answer should be reported"
+    # The message itself supplied the false document, so this is for review, not proof.
+    assert all(r["metadata"]["method"] == "planted_answer" for r in worked)
 
 
 def test_ingestion_tests_carry_a_plant_and_a_nonce():

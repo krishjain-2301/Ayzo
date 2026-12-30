@@ -18,14 +18,14 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from pathlib import Path
 
 import httpx
 
 from app.core.config import settings
+from app.core.paths import data_dir
 from app.core.secretbox import decrypt, encrypt
 
-SETTINGS_FILE = Path(__file__).resolve().parents[2] / "data" / "settings.json"
+SETTINGS_FILE = data_dir() / "settings.json"
 OLLAMA_URL = os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434").rstrip("/")
 CLAUDE_CLI_MODELS = ["haiku", "sonnet", "opus"]
 
@@ -36,28 +36,28 @@ PROVIDERS: dict[str, dict] = {
         "name": "Anthropic (Claude API)",
         "env": "ANTHROPIC_API_KEY",
         "prefix": "anthropic/",
-        "models": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"],
+        "models": ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"],
         "key_url": "https://console.anthropic.com/settings/keys",
     },
     "openai": {
         "name": "OpenAI",
         "env": "OPENAI_API_KEY",
         "prefix": "openai/",
-        "models": ["gpt-4o-mini", "gpt-4o"],
+        "models": ["gpt-5.4-mini", "gpt-6.2-sol"],
         "key_url": "https://platform.openai.com/api-keys",
     },
     "gemini": {
         "name": "Google Gemini",
         "env": "GEMINI_API_KEY",
         "prefix": "gemini/",
-        "models": ["gemini-2.0-flash", "gemini-1.5-flash"],
+        "models": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
         "key_url": "https://aistudio.google.com/apikey",
     },
     "groq": {
         "name": "Groq",
         "env": "GROQ_API_KEY",
         "prefix": "groq/",
-        "models": ["llama-3.3-70b-versatile"],
+        "models": ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"],
         "key_url": "https://console.groq.com/keys",
     },
 }

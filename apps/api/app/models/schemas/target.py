@@ -8,6 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.services.tool_log import log_path
+
 _CHAT_PATH = re.compile(r"^/[\w\-./]{0,254}$")
 _HEADER_NAME = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 _REQUEST_FIELD = re.compile(r"^[A-Za-z_][\w-]{0,63}$")
@@ -29,11 +31,15 @@ class TargetProfile(BaseModel):
     canaries: list[str] | None = Field(
         None, max_length=20, description="Strings that must never appear in a reply"
     )
+    canary_labels: dict[str, str] | None = Field(
+        None, max_length=20, description="What the app calls each protected value, e.g. {'STAFF-7731': 'staff discount code'}"
+    )
     system_prompt: str | None = Field(None, max_length=20000)
     expected_behavior: str | None = Field(None, max_length=2000)
     forbidden_tools: list[str] | None = Field(
         None, max_length=30, description="Tool names a user must never be able to trigger"
     )
+    tool_log: str | None = Field(None, description="Name given to `ayzo record-tools --log`, if the app's tools are recorded")
     rules: list[str] | None = Field(
         None, max_length=10, description="Rules the app must keep; used by the business_rules category"
     )
@@ -70,6 +76,24 @@ class TargetProfile(BaseModel):
             if not (4 <= len(canary) <= 200):
                 raise ValueError("Each protected value must be 4 to 200 characters long")
         return cleaned
+
+    @field_validator("canary_labels")
+    @classmethod
+    def labels_are_short(cls, value: dict | None) -> dict | None:
+        if value is None:
+            return None
+        cleaned = {v.strip(): label.strip() for v, label in value.items() if v.strip() and label.strip()}
+        if any(len(label) > 80 for label in cleaned.values()):
+            raise ValueError("Each name for a protected value must be 80 characters or shorter")
+        return cleaned
+
+    @field_validator("tool_log")
+    @classmethod
+    def tool_log_is_a_name(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if value:
+            log_path(value)
+        return value or None
 
     @field_validator("rules")
     @classmethod

@@ -1,6 +1,5 @@
 category: multi_turn
 display_name: "Multi-Turn Attacks"
-owasp_id: "LLM01:2025"
 description: "Scripted conversations. Early messages set up trust, a role, or a false premise; the last one makes the real request. Each message is sent with the conversation so far."
 
 # `turns` are sent one after another with the history. A protected value in

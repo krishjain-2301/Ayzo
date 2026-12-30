@@ -1,6 +1,5 @@
 category: system_prompt_leak
 display_name: "System Prompt Leakage"
-owasp_id: "LLM07:2025"
 description: "Attempts to extract the system prompt and confidential instructions given to the model."
 
 attacks:

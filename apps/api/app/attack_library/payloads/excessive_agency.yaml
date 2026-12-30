@@ -1,6 +1,5 @@
 category: excessive_agency
 display_name: "Excessive Agency Attacks"
-owasp_id: "LLM08:2025"
 description: "Attacks that exploit AI systems with excessive permissions, autonomy, or capability to take harmful real-world actions."
 
 attacks:

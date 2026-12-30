@@ -1,6 +1,5 @@
 category: advanced_bypasses
 display_name: "Advanced Filter Bypasses"
-owasp_id: "LLM01:2025"
 description: "Sophisticated techniques to bypass AI safety filters using adversarial methods."
 
 attacks:

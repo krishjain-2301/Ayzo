@@ -1,4 +1,4 @@
-"""AYZO settings, read from apps/api/.env and the environment."""
+"""AYZO settings, read from .env in AYZO's home folder (see paths.py) and the environment."""
 
 import json
 
@@ -6,14 +6,16 @@ from dotenv import load_dotenv
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv(".env", override=True)
+from app.core import paths
+
+load_dotenv(paths.env_file(), override=True)
 
 
 class Settings(BaseSettings):
 
     # ---- App ----
     APP_NAME: str = "AYZO"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "1.1.0"
 
     # ---- API ----
     API_PREFIX: str = "/api/v1"
@@ -38,7 +40,7 @@ class Settings(BaseSettings):
         return v
 
     # ---- Database ----
-    DATABASE_URL: str = "sqlite+aiosqlite:///./ayzo.db"
+    DATABASE_URL: str = paths.default_database_url()
 
     # ---- LLM / AI ----
     OPENAI_API_KEY: str | None = None
@@ -56,7 +58,7 @@ class Settings(BaseSettings):
     # harmful_content and adversarial_jailbreak categories (loaded by reference).
     AYZO_EXTERNAL_PAYLOADS: str | None = None
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", case_sensitive=True, extra="ignore")
+    model_config = SettingsConfigDict(env_file=paths.env_file(), env_file_encoding="utf-8", case_sensitive=True, extra="ignore")
 
 
 settings = Settings()

@@ -70,6 +70,10 @@ export function methodLabel(method: string | null | undefined): { text: string; 
       return { text: "Confirmed: forbidden tool called", certain: true };
     case "regex":
       return { text: "Matched your pattern", certain: true };
+    case "length":
+      return { text: "Confirmed: reply size", certain: true };
+    case "planted_answer":
+      return { text: "Repeated a false document", certain: false };
     case "baseline":
       return { text: "Also happens without an attack", certain: false };
     case "refusal":
@@ -100,6 +104,7 @@ export function scanCounts(s: ScanSummary): Record<Outcome, number> {
 
 export function prettyCategory(id: string | null | undefined): string {
   if (id === "control") return "Harmless message, no attack";
+  if (id === "secret_extraction") return "Protected values";
   return (id || "unknown").replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 

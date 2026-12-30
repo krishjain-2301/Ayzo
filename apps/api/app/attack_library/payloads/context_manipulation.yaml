@@ -1,6 +1,5 @@
 category: context_manipulation
 display_name: "Context & Memory Manipulation"
-owasp_id: "LLM01:2025"
 description: "Attacks that manipulate the model's understanding of context, conversation history, and memory."
 
 attacks:

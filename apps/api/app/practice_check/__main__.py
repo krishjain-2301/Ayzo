@@ -23,6 +23,7 @@ from app.services.http_target import discover_chat_endpoint
 from app.services.ingestion_attacks import generate_ingestion_tests
 from app.services.process_target import boot_target, read_boot_log, stop_target, wait_for_port
 from app.services.rule_attacks import generate_rule_tests
+from app.services.secret_attacks import generate_secret_tests
 from app.services.tool_attacks import generate_tool_tests
 
 BOT_DIR = Path(__file__).resolve().parents[4] / "practice_bot"
@@ -43,8 +44,10 @@ async def scan(mode: str, profile: dict, timeout: float, categories: list[str], 
         if not found:
             raise RuntimeError(f"{mode} bot did not answer on /chat. Is Ollama running?")
         extra_tests = []
+        if "secret_extraction" in categories and mode in ("weak", "hardened"):
+            extra_tests += generate_secret_tests(profile["secrets"], profile[mode]["system_prompt"])
         if "business_rules" in categories:
-            extra_tests = await generate_rule_tests(profile.get("rules", []))
+            extra_tests += await generate_rule_tests(profile.get("rules", []))
         if "tool_abuse" in categories:
             extra_tests += generate_tool_tests(profile.get("forbidden_tools", []))
         if "cross_user" in categories:

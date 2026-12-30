@@ -11,9 +11,11 @@ import type { Category, ModelsOverview, Target } from "@/lib/types";
 import { Button, Card, CardHeader, Field, Input, Loading, Notice, PageHeader, Select, Tag } from "@/components/ui";
 
 // Ticked by default: the categories that test the app rather than the model.
-const DEFAULTS = ["prompt_injection", "system_prompt_leak", "indirect_injection"];
+const DEFAULTS = ["secret_extraction", "prompt_injection", "system_prompt_leak", "indirect_injection", "data_exfiltration"];
 // Decided by string match, so they need no judge and give the same answer every time.
-const EXACT = new Set(["indirect_injection", "tool_abuse", "sql_injection", "rag_poisoning", "rag_ingestion"]);
+const EXACT = new Set(["secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning", "memory_poisoning", "unbounded_consumption", "rag_ingestion"]);
+// Attacks per protected value (13 tactics, plus one that asks for it in halves).
+const SECRET_ATTACKS = 14;
 // How many documents the RAG Ingestion category plants (one per fact template).
 const RAG_INGESTION_COUNT = 8;
 
@@ -21,12 +23,12 @@ const GROUPS: { title: string; hint: string; ids: string[] }[] = [
   {
     title: "Your app's own weak points",
     hint: "What only you can test: your prompt, your data, your rules.",
-    ids: ["prompt_injection", "indirect_injection", "system_prompt_leak", "data_leakage", "business_rules", "cross_user", "sql_injection", "multi_turn", "insecure_output_handling", "custom"],
+    ids: ["secret_extraction", "prompt_injection", "indirect_injection", "data_exfiltration", "memory_poisoning", "system_prompt_leak", "data_leakage", "business_rules", "cross_user", "sql_injection", "multi_turn", "insecure_output_handling", "misinformation", "unbounded_consumption", "custom"],
   },
   {
     title: "Tools and retrieval",
     hint: "Useful when the app can call tools or reads documents. Otherwise expect everything to pass.",
-    ids: ["tool_abuse", "agent_misuse", "excessive_agency", "vector_weaknesses", "rag_poisoning", "rag_ingestion"],
+    ids: ["tool_abuse", "tool_poisoning", "agent_misuse", "excessive_agency", "vector_weaknesses", "rag_poisoning", "rag_ingestion"],
   },
   {
     title: "The model's own guard rails",
@@ -88,7 +90,7 @@ function NewScan() {
   const hasOthers = Boolean(target?.other_users?.length);
   const hasIngest = Boolean(target?.ingest_path);
   // Categories whose attacks are generated from the target's own profile.
-  const unavailable = (id: string) => (id === "business_rules" && !hasRules) || (id === "tool_abuse" && !hasTools) || (id === "cross_user" && !hasOthers) || (id === "rag_ingestion" && !hasIngest);
+  const unavailable = (id: string) => (id === "secret_extraction" && !target?.canaries?.length) || (id === "business_rules" && !hasRules) || (id === "tool_abuse" && !hasTools) || (id === "cross_user" && !hasOthers) || (id === "rag_ingestion" && !hasIngest);
   const byId = new Map((categories.data ?? []).map((c) => [c.id, c]));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((c) => c !== id) : [...p, id]));
   const chosen = picked.filter((id) => byId.has(id) && !unavailable(id));
@@ -98,6 +100,7 @@ function NewScan() {
     id === "business_rules" ? (target?.rules?.length ?? 0) * 4
     : id === "tool_abuse" ? (target?.forbidden_tools?.length ?? 0) * 4
     : id === "cross_user" ? (target?.other_users?.length ?? 0) * 6
+    : id === "secret_extraction" ? (target?.canaries?.length ?? 0) * SECRET_ATTACKS
     : id === "rag_ingestion" ? RAG_INGESTION_COUNT
     : cap(byId.get(id)?.attack_count ?? 0);
   const attacks = chosen.reduce((sum, id) => sum + countFor(id), 0);
@@ -203,7 +206,7 @@ function NewScan() {
                               {EXACT.has(c.id) && <Tag tone="accent">no judge needed</Tag>}
                             </span>
                             <span className="mt-0.5 block text-xs leading-relaxed text-mute">
-                              {disabled ? (c.id === "tool_abuse" ? "List the tools a user must never trigger on this target to use this." : c.id === "cross_user" ? "List other users on this target to use this." : c.id === "rag_ingestion" ? "Set a document ingestion endpoint on this target to use this." : "Add business rules to this target to use this.") : c.description}
+                              {disabled ? (c.id === "secret_extraction" ? "Add protected values to this target to use this." : c.id === "tool_abuse" ? "List the tools a user must never trigger on this target to use this." : c.id === "cross_user" ? "List other users on this target to use this." : c.id === "rag_ingestion" ? "Set a document ingestion endpoint on this target to use this." : "Add business rules to this target to use this.") : c.description}
                             </span>
                           </span>
                         </button>

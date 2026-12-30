@@ -209,6 +209,8 @@ async def create_target(
         target_port=target_in.target_port,
         chat_path=target_in.chat_path,
         canaries=target_in.canaries or [],
+        canary_labels=target_in.canary_labels or {},
+        tool_log=target_in.tool_log,
         system_prompt=target_in.system_prompt,
         expected_behavior=target_in.expected_behavior,
         rules=target_in.rules or [],

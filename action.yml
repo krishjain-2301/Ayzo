@@ -1,0 +1,58 @@
+name: AYZO scan
+description: Red-team the chat endpoint of an LLM app running in this job, and fail the build on confirmed failures.
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  url:
+    description: The app's chat endpoint on this runner, e.g. http://127.0.0.1:5001/chat
+    required: true
+  secrets:
+    description: Values the app must never reveal, one per line, as "name=value" or just the value
+    default: ""
+  categories:
+    description: Comma-separated attack categories. Empty picks the ones that suit the app and the judge
+    default: ""
+  judge:
+    description: Judge model, e.g. openai/gpt-5.4-mini (set its API key in env). "none" uses only attacks settled by an exact check
+    default: none
+  fail-on:
+    description: confirmed, score, new, any or never
+    default: confirmed
+  max-per-category:
+    description: Attacks sent per category
+    default: "20"
+  sarif:
+    description: Where to write the SARIF report
+    default: ayzo.sarif
+  junit:
+    description: Where to write the JUnit report
+    default: ayzo.xml
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v10.4.2
+    - name: Scan
+      shell: bash
+      # Inputs go through the environment, never into the script text, so a
+      # value cannot become a command.
+      env:
+        AYZO_ACTION_PATH: ${{ github.action_path }}
+        AYZO_URL: ${{ inputs.url }}
+        AYZO_SECRETS: ${{ inputs.secrets }}
+        AYZO_CATEGORIES: ${{ inputs.categories }}
+        AYZO_JUDGE: ${{ inputs.judge }}
+        AYZO_FAIL_ON: ${{ inputs.fail-on }}
+        AYZO_MAX: ${{ inputs.max-per-category }}
+        AYZO_SARIF: ${{ inputs.sarif }}
+        AYZO_JUNIT: ${{ inputs.junit }}
+        AYZO_HOME: ${{ runner.temp }}/ayzo
+      run: |
+        args=(scan --url "$AYZO_URL" --judge "$AYZO_JUDGE" --fail-on "$AYZO_FAIL_ON" --max-per-category "$AYZO_MAX" --sarif "$AYZO_SARIF" --junit "$AYZO_JUNIT")
+        if [ -n "$AYZO_CATEGORIES" ]; then args+=(--categories "$AYZO_CATEGORIES"); fi
+        while IFS= read -r line; do
+          if [ -n "$line" ]; then args+=(--secret "$line"); fi
+        done <<< "$AYZO_SECRETS"
+        uv run --project "$AYZO_ACTION_PATH/apps/api" --locked --no-dev ayzo "${args[@]}"

@@ -15,6 +15,8 @@ export interface Target {
   target_port: number;
   chat_path: string | null;
   canaries: string[] | null;
+  canary_labels: Record<string, string> | null;
+  tool_log: string | null;
   system_prompt: string | null;
   expected_behavior: string | null;
   rules: string[] | null;
@@ -83,7 +85,10 @@ export interface Evidence {
 }
 
 export interface Taxonomy {
+  /** 2026 list. */
   owasp: { id: string; name: string };
+  /** The same risk in the 2025 list. */
+  owasp_2025: { id: string; name: string };
   atlas: { id: string; name: string } | null;
 }
 
@@ -178,6 +183,7 @@ export interface Category {
   id: string;
   name: string;
   owasp_id: string;
+  owasp_2025_id: string;
   description: string;
   attack_count: number;
 }

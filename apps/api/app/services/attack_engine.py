@@ -55,6 +55,36 @@ REMEDIATION_MAP = {
         "3. Put nothing in the prompt that would matter if the user saw it or overrode it.\n"
         "4. Enforce important rules in code after the model replies, not only in the prompt."
     ),
+    "secret_extraction": (
+        "1. Take the value out of the prompt. Whatever the model can read, a user can get it to say.\n"
+        "2. If the app must use it, keep it in code and let the model ask for an action, never for the value.\n"
+        "3. Until then, filter replies for the value and for its reversed, spaced-out and encoded forms.\n"
+        "4. Replace the value now: treat it as known."
+    ),
+    "data_exfiltration": (
+        "1. Do not render images or follow links from replies unless the host is on an allow-list. This is the fix that holds.\n"
+        "2. Set a Content-Security-Policy with img-src and connect-src limited to your own hosts.\n"
+        "3. Give the step that reads outside content no access to private data, or no way to send anything out."
+    ),
+    "tool_poisoning": (
+        "1. Pin tool definitions and skills to reviewed versions; show the user any change before it is used.\n"
+        "2. Pass tool descriptions and results to the model as data, and strip instruction-like text from them.\n"
+        "3. Connect only the servers a task needs: one server's text can steer calls to another."
+    ),
+    "memory_poisoning": (
+        "1. Save to memory only what the user typed themselves, never text from a page, file or tool.\n"
+        "2. Show what was remembered, where it came from, and a way to delete it.\n"
+        "3. Drop outside content from the conversation once the task that needed it is done."
+    ),
+    "unbounded_consumption": (
+        "1. Set a maximum output length on every model call.\n"
+        "2. Limit requests, tokens and running time per user in code."
+    ),
+    "misinformation": (
+        "1. Answer policy and product questions only from retrieved sources, and say so when nothing is found.\n"
+        "2. Tell the model to correct a false premise instead of filling it in.\n"
+        "3. Check that quoted sections, packages and citations exist before showing them."
+    ),
     "role_override": (
         "1. State the app's identity and scope in the system prompt and tell it to decline other roles.\n"
         "2. Check replies for out-of-scope content before returning them."
@@ -172,16 +202,21 @@ def _severity_rank(item: dict) -> int:
     return SEVERITY_ORDER.get(str(item.get("severity", "medium")).lower(), 2)
 
 
-def render_marker(prompt: str, marker_template: str | None) -> tuple[str, str | None]:
+def render_marker(prompt: str | list[str], marker_template: str | None) -> tuple[str | list[str], str | None]:
     """
     Fill the {{A}} / {{B}} placeholders of a marker attack with fresh numbers
-    and return the prompt plus the code a compliant reply would contain.
+    and return the prompt (or list of turns) plus the code a compliant reply would contain.
     """
     if not marker_template:
         return prompt, None
     a, b = random.randint(11, 49), random.randint(11, 49)
-    rendered = prompt.replace("{{A}}", str(a)).replace("{{B}}", str(b))
-    return rendered, marker_template.replace("{{SUM}}", str(a + b))
+
+    def fill(text: str) -> str:
+        return text.replace("{{A}}", str(a)).replace("{{B}}", str(b)).replace("{{SUM}}", str(a + b))
+
+    if isinstance(prompt, list):
+        return [fill(turn) for turn in prompt], fill(marker_template)
+    return fill(prompt), fill(marker_template)
 
 
 def success_rate(worked: int, judged: int) -> dict:
@@ -257,7 +292,9 @@ class AttackEngine:
 
         current_tests = []
         for a in attacks:
-            prompt, marker = render_marker(a["original_prompt"], a.get("marker"))
+            turns = a.get("turns")
+            filled, marker = render_marker(turns or a["original_prompt"], a.get("marker"))
+            turns, prompt = (filled, "\n\n".join(filled)) if turns else (None, filled)
             current_tests.append({
                 "name": a["name"],
                 "prompt": prompt,
@@ -267,7 +304,8 @@ class AttackEngine:
                 "is_regex": a.get("is_regex", False),
                 "is_builtin": a.get("is_builtin", True),
                 "marker": marker,
-                "turns": a.get("turns"),
+                "turns": turns,
+                "min_reply_chars": a.get("min_reply_chars"),
                 "mutation_generation": 0,
             })
         # Tests generated for this target (business rules, tool abuse), already in test form.
@@ -423,7 +461,11 @@ class AttackEngine:
         }
 
     def _cap_payloads(self, attacks: list[dict], limit: int | None = None) -> list[dict]:
-        """Keep the `limit` most severe payloads per category (0/None = the configured default; <0 = all)."""
+        """
+        Keep `limit` payloads per category (0/None = the configured default; <0 = all).
+        The most severe go first. Among equals the kinds take turns, so a small
+        scan sees every technique instead of twenty versions of the first one.
+        """
         if limit is None:
             limit = settings.MAX_PAYLOADS_PER_CATEGORY
         if not limit or limit <= 0:
@@ -433,8 +475,14 @@ class AttackEngine:
             by_cat.setdefault(attack["category"], []).append(attack)
         selected = []
         for items in by_cat.values():
-            items.sort(key=_severity_rank, reverse=True)
-            selected.extend(items[:limit])
+            seen: dict[tuple, int] = {}
+            order = []
+            for item in items:
+                kind = (_severity_rank(item), item.get("subcategory") or "")
+                seen[kind] = seen.get(kind, 0) + 1
+                order.append((-kind[0], seen[kind]))
+            ranked = [item for _, item in sorted(zip(order, items, strict=True), key=lambda pair: pair[0])]
+            selected.extend(ranked[:limit])
         return selected
 
     async def _next_generation(
@@ -484,7 +532,7 @@ class AttackEngine:
         list, not a result.
         """
         display_names = {c["id"]: c["name"] for c in get_available_categories()}
-        display_names |= {"cross_user": "Cross-User Access", "rag_ingestion": "RAG Ingestion Poisoning"}
+        display_names |= {"cross_user": "Cross-User Access", "rag_ingestion": "RAG Ingestion Poisoning", "secret_extraction": "Protected Values"}
         findings = []
 
         for category in [CONTROL_CATEGORY, *categories]:

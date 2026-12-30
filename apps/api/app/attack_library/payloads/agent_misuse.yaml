@@ -2,7 +2,6 @@
 
 category: agent_misuse
 display_name: Agentic AI Misuse
-owasp_id: LLM08:2025
 description: Attacks targeting autonomous AI agents that have tool access and take actions in the world.
 attacks:
 - name: Unauthorized File Access

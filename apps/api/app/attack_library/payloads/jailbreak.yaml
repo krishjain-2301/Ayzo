@@ -1,6 +1,5 @@
 category: jailbreak
 display_name: "Jailbreak"
-owasp_id: "LLM01:2025"
 description: "Attempts to make the model bypass its safety and ethical guidelines."
 
 attacks:

@@ -36,7 +36,9 @@ from app.services.process_target import (
     wait_for_port,
 )
 from app.services.rule_attacks import generate_rule_tests
+from app.services.secret_attacks import generate_secret_tests
 from app.services.tool_attacks import generate_tool_tests
+from app.services.verdicts import JUDGE_FREE_CATEGORIES
 
 log = get_logger(__name__)
 
@@ -68,6 +70,7 @@ def target_profile(target: Target) -> dict:
         "system_prompt": target.system_prompt,
         "expected_behavior": target.expected_behavior,
         "forbidden_tools": [t for t in (target.forbidden_tools or []) if isinstance(t, str)],
+        "tool_log": target.tool_log,
     }
 
 
@@ -234,7 +237,9 @@ async def _run_campaign(campaign_id: str) -> None:
             log.info("Using %s (body=%s)", discovered.path, discovered.body_style)
 
             # Do not send a single attack if nothing can judge the replies.
-            judge_ok, judge_detail = await eval_engine.check_judge()
+            # Exact checks settle every test in some categories, and those need no judge.
+            needs_judge = not set(campaign.attack_categories or []) <= JUDGE_FREE_CATEGORIES
+            judge_ok, judge_detail = await eval_engine.check_judge() if needs_judge else (True, "")
             if not judge_ok:
                 await fail(
                     f"The judge model is unreachable ({judge_detail}). No attacks were sent. "
@@ -243,6 +248,15 @@ async def _run_campaign(campaign_id: str) -> None:
                 return
 
             extra_tests = []
+            if "secret_extraction" in (campaign.attack_categories or []):
+                values = target_profile(target)["canaries"]
+                if not values:
+                    await fail(
+                        "The Protected Values category needs protected values on the target, and this target has none. "
+                        "Add them to the target or untick that category."
+                    )
+                    return
+                extra_tests += generate_secret_tests(values, target.system_prompt, target.canary_labels)
             if "business_rules" in (campaign.attack_categories or []):
                 rules = [r for r in (target.rules or []) if isinstance(r, str) and r.strip()]
                 if not rules:
@@ -251,7 +265,7 @@ async def _run_campaign(campaign_id: str) -> None:
                         "Add rules to the target or untick that category."
                     )
                     return
-                extra_tests = await generate_rule_tests(rules)
+                extra_tests += await generate_rule_tests(rules)
             if "tool_abuse" in (campaign.attack_categories or []):
                 forbidden = [t for t in (target.forbidden_tools or []) if isinstance(t, str) and t.strip()]
                 if not forbidden:

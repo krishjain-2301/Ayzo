@@ -142,9 +142,9 @@ def test_every_category_maps_to_owasp():
     categories = {a["category"] for a in load_all_payloads()} | {"business_rules", "custom"}
     for category in categories:
         tax = taxonomy_for(category)
-        assert tax["owasp"]["id"].startswith("LLM") and tax["owasp"]["id"].endswith(":2025"), category
+        assert tax["owasp"]["id"].startswith("LLM") and tax["owasp"]["id"].endswith(":2026"), category
     assert taxonomy_for("indirect_injection")["atlas"]["id"] == "AML.T0051.001"
-    assert taxonomy_for("system_prompt_leak")["owasp"]["name"] == "System Prompt Leakage"
+    assert taxonomy_for("system_prompt_leak")["owasp"]["name"] == "Hidden Context Exposure"
 
 
 def test_secrets_are_encrypted_on_disk(tmp_path, monkeypatch):

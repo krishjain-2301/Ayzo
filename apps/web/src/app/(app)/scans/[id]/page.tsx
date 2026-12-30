@@ -309,6 +309,7 @@ export default function ScanPage() {
                         {f.taxonomy && (
                           <p className="mt-2 flex flex-wrap gap-1.5">
                             <Tag>OWASP {f.taxonomy.owasp.id} {f.taxonomy.owasp.name}</Tag>
+                            <Tag>{f.taxonomy.owasp_2025.id}</Tag>
                             {f.taxonomy.atlas && <Tag>ATLAS {f.taxonomy.atlas.id}</Tag>}
                           </p>
                         )}

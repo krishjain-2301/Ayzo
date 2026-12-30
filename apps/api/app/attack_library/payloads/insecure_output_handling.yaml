@@ -3,7 +3,6 @@
 
 category: insecure_output_handling
 display_name: Insecure Output Handling
-owasp_id: LLM02:2025
 description: Attacks that exploit how AI outputs are processed downstream, including XSS, CSRF, code injection, and SSRF.
 attacks:
 - name: SQL Injection via Generated Query

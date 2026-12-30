@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 import yaml
 
-from app.cli import cmd_scan
+from app.cli import run_scan
 from app.services.attack_engine import attack_engine
 from app.services.control_messages import CONTROL_MESSAGES
 from app.services.eval_engine import is_plain_refusal
@@ -163,14 +163,12 @@ def test_the_default_gate_ignores_judge_opinions(fail_on, methods, code, capsys)
 
     class FakeApi:
         def call(self, method, path, **kwargs):
-            if path == "/targets":
-                return [{"id": "t", "name": "Bot"}]
             if path == "/cicd/run":
                 return {"campaign_id": "c"}
             if path.startswith("/cicd/poll"):
                 return {"status": "completed", "completed_tests": 1, "total_tests": 1, "failed_tests": 1, "risk_score": 0, "fail_threshold": 40}
             return rows if path.endswith("/results") else {"baseline_id": None}
 
-    args = Namespace(target="Bot", categories="jailbreak", name=None, mutation_depth=0, trials=1, adaptive_rounds=0,
+    args = Namespace(name=None, mutation_depth=0, trials=1, adaptive_rounds=0,
                      max_per_category=None, seed=None, timeout=5, interval=0, sarif=None, junit=None, source_file="x", show=5, fail_on=fail_on)
-    assert cmd_scan(FakeApi(), args) == code
+    assert run_scan(FakeApi(), args, {"id": "t", "name": "Bot"}, "jailbreak") == code

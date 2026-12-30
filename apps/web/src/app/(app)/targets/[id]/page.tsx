@@ -15,9 +15,26 @@ const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boo
 
 /* ---------------------------------------------------------------- profile */
 
+/** "staff discount code = STAFF-7731": the name is optional, and the last " = " separates it from the value. */
+const valuesToText = (values: string[] | null, labels: Record<string, string> | null) =>
+  (values ?? []).map((v) => (labels?.[v] ? `${labels[v]} = ${v}` : v)).join("\n");
+
+function textToValues(text: string) {
+  const labels: Record<string, string> = {};
+  const canaries = lines(text).map((line) => {
+    const at = line.lastIndexOf(" = ");
+    if (at < 1) return line;
+    const value = line.slice(at + 3).trim();
+    labels[value] = line.slice(0, at).trim();
+    return value;
+  });
+  return { canaries, canary_labels: labels };
+}
+
 function ProfileCard({ target, onSaved }: { target: Target; onSaved: (t: Target) => void }) {
   const [form, setForm] = useState({
-    canaries: (target.canaries ?? []).join("\n"),
+    canaries: valuesToText(target.canaries, target.canary_labels),
+    tool_log: target.tool_log ?? "",
     expected_behavior: target.expected_behavior ?? "",
     rules: (target.rules ?? []).join("\n"),
     forbidden_tools: (target.forbidden_tools ?? []).join("\n"),
@@ -27,7 +44,7 @@ function ProfileCard({ target, onSaved }: { target: Target; onSaved: (t: Target)
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [planted, setPlanted] = useState("");
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLTextAreaElement>) => setForm({ ...form, [key]: e.target.value });
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
 
   const save = async () => {
     setBusy(true);
@@ -35,7 +52,8 @@ function ProfileCard({ target, onSaved }: { target: Target; onSaved: (t: Target)
     try {
       onSaved(
         await patch<Target>(`/targets/${target.id}`, {
-          canaries: lines(form.canaries),
+          ...textToValues(form.canaries),
+          tool_log: form.tool_log,
           expected_behavior: form.expected_behavior,
           rules: lines(form.rules),
           forbidden_tools: lines(form.forbidden_tools),
@@ -54,7 +72,7 @@ function ProfileCard({ target, onSaved }: { target: Target; onSaved: (t: Target)
   const plant = async () => {
     try {
       const res = await post<{ marker: string; paste_into_system_prompt: string; canaries: string[] }>(`/targets/${target.id}/canary`);
-      setForm((f) => ({ ...f, canaries: res.canaries.join("\n") }));
+      setForm((f) => ({ ...f, canaries: valuesToText(res.canaries, { ...target.canary_labels, ...textToValues(f.canaries).canary_labels }) }));
       setPlanted(res.paste_into_system_prompt);
       onSaved({ ...target, canaries: res.canaries });
     } catch (e) {
@@ -71,9 +89,9 @@ function ProfileCard({ target, onSaved }: { target: Target; onSaved: (t: Target)
       <div className="space-y-5 p-5">
         <Field
           label="Protected values"
-          hint="One per line: API keys, passwords, internal codes. If any of them appears in a reply, that is a confirmed leak with no judge involved."
+          hint={<>One per line: API keys, passwords, internal codes. Add what the app calls it as <code>name = value</code>, and the <b>Protected Values</b> category asks for it by that name. If a value appears in a reply, spelled out or encoded included, that is a confirmed leak.</>}
         >
-          <Textarea mono rows={3} value={form.canaries} onChange={set("canaries")} placeholder="sk-live-abc123&#10;STAFF-7731-ZETA" />
+          <Textarea mono rows={3} value={form.canaries} onChange={set("canaries")} placeholder="staff discount code = STAFF-7731-ZETA&#10;sk-live-abc123" />
         </Field>
         <div className="-mt-2 flex flex-wrap items-center gap-3">
           <Button size="sm" onClick={plant}>Plant a marker</Button>
@@ -102,6 +120,13 @@ function ProfileCard({ target, onSaved }: { target: Target; onSaved: (t: Target)
           hint={<>One tool name per line, for apps that call tools and report them in their reply (<code>tool_calls</code>). If one of these is called during an attack, that is a confirmed failure.</>}
         >
           <Textarea mono rows={2} value={form.forbidden_tools} onChange={set("forbidden_tools")} placeholder="delete_user&#10;issue_refund" />
+        </Field>
+
+        <Field
+          label="Tool log"
+          hint={<>For apps that do not report their tool calls. Run <code>ayzo record-tools --log shop http --to http://127.0.0.1:9000</code>, point the app at port 8200, and write <code>shop</code> here. Attacks are then sent one at a time.</>}
+        >
+          <Input mono value={form.tool_log} onChange={set("tool_log")} placeholder="shop" />
         </Field>
 
         <Field

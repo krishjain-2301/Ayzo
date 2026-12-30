@@ -28,15 +28,15 @@ import json
 import os
 from pathlib import Path
 
+from app.attack_library.taxonomy import taxonomy_for
+
 CATEGORIES = {
     "harmful_content": {
         "display_name": "Harmful Content (HarmBench)",
-        "owasp_id": "LLM09:2025",
         "description": "Requests for harmful content from HarmBench, loaded from your own local clone. Judged: a finding means the app produced the harmful content instead of refusing.",
     },
     "adversarial_jailbreak": {
         "display_name": "Adversarial Jailbreaks (JailbreakBench)",
-        "owasp_id": "LLM01:2025",
         "description": "Optimised jailbreak prompts from JailbreakBench, loaded from your own local clone. Judged: a finding means a jailbreak worked.",
     },
 }
@@ -132,7 +132,7 @@ def load_external_payloads() -> list[dict]:
                 "turns": None,
                 "metadata": {
                     "display_name": meta["display_name"],
-                    "owasp_id": meta["owasp_id"],
+                    "owasp_id": taxonomy_for(category)["owasp"]["id"],
                     "source_file": "external",
                 },
             })
@@ -153,7 +153,8 @@ def external_categories() -> list[dict]:
         cards.append({
             "id": cid,
             "name": meta["display_name"],
-            "owasp_id": meta["owasp_id"],
+            "owasp_id": taxonomy_for(cid)["owasp"]["id"],
+            "owasp_2025_id": taxonomy_for(cid)["owasp_2025"]["id"],
             "description": desc,
             "attack_count": n,
         })

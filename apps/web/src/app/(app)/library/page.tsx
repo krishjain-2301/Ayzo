@@ -135,7 +135,8 @@ export default function LibraryPage() {
             <div className="mb-5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-semibold text-fg">{category.name}</h2>
-                {category.owasp_id && <Tag>{category.owasp_id}</Tag>}
+                {category.owasp_id && <Tag>OWASP {category.owasp_id}</Tag>}
+                {category.owasp_2025_id && <Tag>{category.owasp_2025_id}</Tag>}
               </div>
               <p className="mt-1 text-sm leading-relaxed text-mute">{category.description}</p>
             </div>

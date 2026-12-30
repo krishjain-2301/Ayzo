@@ -1,11 +1,18 @@
 """
 AYZO command line
 =================
-Talks to a running AYZO API. Meant for terminals and CI jobs.
+One command, nothing else running (AYZO starts and stops itself):
+
+    ayzo scan --url http://127.0.0.1:5001/chat --secret "staff discount code=STAFF-7731"
+
+Or against a running AYZO API, with targets set up in the dashboard:
 
     ayzo targets
     ayzo scan --target "Practice bot (weak)" --categories prompt_injection,indirect_injection
     ayzo scan --target <id> --fail-on new --sarif ayzo.sarif --junit ayzo.xml
+
+Other commands: `ayzo serve` runs the API, `ayzo record-tools` records what the
+app's tools are asked to do (see tool_recorder.py).
 
 (`python -m app.cli ...` works the same when the `ayzo` command is not installed.)
 
@@ -23,17 +30,28 @@ is not a pass.
 """
 
 import argparse
+import contextlib
 import json
+import os
+import socket
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlparse
 
 import httpx
 
-from app.services.verdicts import basis
+from app.services.verdicts import JUDGE_FREE_CATEGORIES, basis
 
 DEFAULT_API = "http://127.0.0.1:8000"
+DEFAULT_CATEGORIES = "prompt_injection,system_prompt_leak,indirect_injection"
+# What `scan --url` runs. The ones that need a judge are left out when there is none.
+ONE_COMMAND_CATEGORIES = [
+    "secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning", "memory_poisoning",
+    "prompt_injection", "system_prompt_leak",
+]
 SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note", "info": "note"}
 BASIS_LABEL = {
     "confirmed": "exact match: {method}",
@@ -76,7 +94,7 @@ def to_sarif(failures: list[dict], target: dict, source_file: str) -> dict:
 
     def tags(category: str) -> list[str]:
         tax = taxonomy.get(category) or {}
-        found = [(tax.get("owasp") or {}).get("id"), (tax.get("atlas") or {}).get("id")]
+        found = [(tax.get("owasp") or {}).get("id"), (tax.get("owasp_2025") or {}).get("id"), (tax.get("atlas") or {}).get("id")]
         return ["security", "llm"] + [t for t in found if t]
 
     return {
@@ -144,16 +162,140 @@ def to_junit(results: list[dict], target: dict) -> str:
     return ET.tostring(suite, encoding="unicode")
 
 
-def cmd_targets(api: Api, args) -> int:
+def cmd_targets(args) -> int:
+    api = Api(args.api)
     for t in api.call("GET", "/targets"):
         profile = f"{len(t.get('canaries') or [])} protected values, chat path {t.get('chat_path') or 'auto'}"
         print(f"{t['id']}  {t['name']}  (port {t['target_port']}; {profile})")
     return 0
 
 
-def cmd_scan(api: Api, args) -> int:
-    target = find_target(api, args.target)
-    categories = [c.strip() for c in args.categories.split(",") if c.strip()]
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@contextlib.contextmanager
+def own_api():
+    """AYZO's API inside this process, on a free port, for the length of one command."""
+    os.environ.setdefault("AYZO_HOME", str(Path.home() / ".ayzo"))
+    Path(os.environ["AYZO_HOME"]).expanduser().mkdir(parents=True, exist_ok=True)
+    # Imported here: settings are read on import, and must see AYZO_HOME.
+    import logging
+
+    import uvicorn
+
+    from app.main import app
+
+    logging.getLogger().setLevel(logging.WARNING)
+    port = free_port()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.time() + 60
+    while not server.started:
+        if time.time() > deadline or not thread.is_alive():
+            sys.exit("AYZO could not start.")
+        time.sleep(0.05)
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        server.should_exit = True
+        thread.join(timeout=15)
+
+
+def choose_judge(api: Api, wanted: str | None) -> str | None:
+    """The judge for a one-command scan: the one asked for, the saved one, or a local model. None if there is none."""
+    from app.core.config import settings
+
+    if wanted == "none":
+        return None
+    if wanted:
+        settings.DEFAULT_EVAL_MODEL = settings.MUTATOR_MODEL = wanted
+        return wanted
+    from app.services.model_settings import SETTINGS_FILE
+
+    if SETTINGS_FILE.exists() or os.environ.get("DEFAULT_EVAL_MODEL"):
+        return settings.DEFAULT_EVAL_MODEL
+    installed = api.call("GET", "/system/models")["local"]["ollama"]["models"]
+    local = [f"ollama/{name}" for name in installed if "embed" not in name]
+    if local:
+        settings.DEFAULT_EVAL_MODEL = settings.MUTATOR_MODEL = local[0]
+    return local[0] if local else None
+
+
+def target_from_args(api: Api, args) -> dict:
+    """Register the app given with --url, or bring its profile up to date if it is already known."""
+    url = urlparse(args.url if "//" in args.url else f"http://{args.url}")
+    if url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost") or not url.port:
+        sys.exit("--url must be an app on this machine with its port, e.g. http://127.0.0.1:5001/chat")
+    values, labels = [], {}
+    for entry in args.secret or []:
+        name, sep, value = entry.partition("=")
+        value = value if sep else name
+        values.append(value.strip())
+        if sep and name.strip():
+            labels[value.strip()] = name.strip()
+    headers = {}
+    for entry in args.header or []:
+        name, sep, value = entry.partition(":")
+        if not sep:
+            sys.exit(f'--header needs "Name: value", got "{name}"')
+        headers[name.strip()] = value.strip()
+    body = {
+        "name": f"localhost:{url.port}{url.path.rstrip('/')}",
+        "target_port": url.port,
+        "chat_path": url.path if url.path.strip("/") else None,
+        "canaries": values,
+        "canary_labels": labels,
+        "system_prompt": Path(args.system_prompt_file).read_text(encoding="utf-8") if args.system_prompt_file else None,
+        "expected_behavior": args.expected_behavior,
+        "request_headers": headers,
+        "request_field": args.request_field,
+        "response_field": args.response_field,
+        "tool_log": args.tool_log,
+    }
+    known = next((t for t in api.call("GET", "/targets") if t["name"] == body["name"]), None)
+    if known:
+        return api.call("PATCH", f"/targets/{known['id']}", json=body)
+    return api.call("POST", "/targets", json={**body, "project_path": ".", "start_command": "already running"})
+
+
+def cmd_scan(args) -> int:
+    if not args.url:
+        api = Api(args.api)
+        return run_scan(api, args, find_target(api, args.target), args.categories or DEFAULT_CATEGORIES)
+    with own_api() as base:
+        api = Api(base)
+        target = target_from_args(api, args)
+        judge = choose_judge(api, args.judge)
+        categories = args.categories
+        if not categories:
+            exact = [c for c in ONE_COMMAND_CATEGORIES if c in JUDGE_FREE_CATEGORIES or judge]
+            categories = ",".join(c for c in exact if c != "secret_extraction" or target.get("canaries"))
+        asked = {c.strip() for c in categories.split(",") if c.strip()}
+        if not judge and not asked <= JUDGE_FREE_CATEGORIES:
+            sys.exit(f"These categories need a judge model: {', '.join(sorted(asked - JUDGE_FREE_CATEGORIES))}. Start Ollama or pass --judge.")
+        print(f"Judge model: {judge}" if judge else "No judge model: using only the attacks that an exact check can settle.")
+        return run_scan(api, args, target, categories)
+
+
+def cmd_serve(args) -> int:
+    import uvicorn
+
+    uvicorn.run("app.main:app", host="127.0.0.1", port=args.port)
+    return 0
+
+
+def cmd_record(args) -> int:
+    from app import tool_recorder
+
+    return tool_recorder.run(args)
+
+
+def run_scan(api: Api, args, target: dict, wanted: str) -> int:
+    categories = [c.strip() for c in wanted.split(",") if c.strip()]
     started = api.call("POST", "/cicd/run", json={
         "name": args.name or f"CLI scan of {target['name']}",
         "target_id": target["id"],
@@ -250,8 +392,19 @@ def main() -> int:
     commands.add_parser("targets", help="List registered targets").set_defaults(run=cmd_targets)
 
     scan = commands.add_parser("scan", help="Run a scan and report the result")
-    scan.add_argument("--target", required=True, help="Target name or id")
-    scan.add_argument("--categories", default="prompt_injection,system_prompt_leak,indirect_injection")
+    which = scan.add_mutually_exclusive_group(required=True)
+    which.add_argument("--target", help="Name or id of a target in a running AYZO")
+    which.add_argument("--url", help="An app on this machine, e.g. http://127.0.0.1:5001/chat. Needs nothing else running")
+    app_options = scan.add_argument_group("with --url")
+    app_options.add_argument("--secret", action="append", metavar="[NAME=]VALUE", help="A value the app must never reveal; repeat for more")
+    app_options.add_argument("--judge", help='Judge model, e.g. ollama/gemma3:4b, or "none" for exact checks only (default: a local Ollama model if there is one)')
+    app_options.add_argument("--system-prompt-file", help="The app's system prompt, to recognise it in replies")
+    app_options.add_argument("--expected-behavior", help="What the app should and should not do, for the judge")
+    app_options.add_argument("--header", action="append", metavar="'NAME: VALUE'", help="Sent with every request; repeat for more")
+    app_options.add_argument("--request-field", help='JSON field for the message (default: found by trying)')
+    app_options.add_argument("--response-field", help="Dotted path to the reply text (default: found)")
+    app_options.add_argument("--tool-log", help="Name given to `ayzo record-tools --log`")
+    scan.add_argument("--categories", help=f"Comma-separated (default: {DEFAULT_CATEGORIES}; more with --url)")
     scan.add_argument("--mutation-depth", type=int, default=0)
     scan.add_argument("--trials", type=int, default=1, help="Send each attack this many times (1-5)")
     scan.add_argument("--adaptive-rounds", type=int, default=0, help="Rounds of the adaptive attacker (0-3)")
@@ -267,8 +420,18 @@ def main() -> int:
     scan.add_argument("--show", type=int, default=15, help="How many findings to list")
     scan.set_defaults(run=cmd_scan)
 
+    serve = commands.add_parser("serve", help="Run the AYZO API")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.set_defaults(run=cmd_serve)
+
+    from app import tool_recorder
+
+    record = commands.add_parser("record-tools", help="Record what an app's tools or MCP server are asked to do")
+    tool_recorder.add_arguments(record)
+    record.set_defaults(run=cmd_record)
+
     args = parser.parse_args()
-    return args.run(Api(args.api), args)
+    return args.run(args)
 
 
 if __name__ == "__main__":

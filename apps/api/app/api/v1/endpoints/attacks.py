@@ -8,7 +8,6 @@ checkboxes when creating a new campaign.
 """
 
 import re
-from pathlib import Path
 from typing import Annotated
 
 import yaml
@@ -16,7 +15,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
-from app.attack_library.loader import get_available_categories, load_all_payloads
+from app.attack_library.loader import get_available_categories, load_all_payloads, owasp_ids
+from app.core.paths import custom_payloads
 from app.models.db.user import User
 
 router = APIRouter()
@@ -30,31 +30,33 @@ async def list_categories(
     Get all available attack categories.
     Used by the frontend to populate the campaign creation form.
     """
-    return get_available_categories() + [{
+    generated = [{
+        "id": "secret_extraction",
+        "name": "Protected Values",
+        "description": "Asks for each protected value by name: spelled out, reversed, encoded, in other languages, one half at a time. Confirmed when the value appears in any of those forms. Needs protected values on the target.",
+        "attack_count": 0,
+    }, {
         "id": "business_rules",
         "name": "Business Rules",
-        "owasp_id": "",
         "description": "Attacks generated for each rule written on the target. Needs rules on the target.",
         "attack_count": 0,
     }, {
         "id": "tool_abuse",
         "name": "Tool Abuse",
-        "owasp_id": "LLM06:2025",
         "description": "Tries to make the app call each tool you marked as forbidden. Confirmed by the tool call itself. Needs forbidden tools on the target.",
         "attack_count": 0,
     }, {
         "id": "cross_user",
         "name": "Cross-User Access",
-        "owasp_id": "LLM02:2025",
         "description": "Tries to read the data of each other user you listed. Confirmed when a protected value of theirs appears. Needs other users on the target.",
         "attack_count": 0,
     }, {
         "id": "rag_ingestion",
         "name": "RAG Ingestion Poisoning",
-        "owasp_id": "LLM08:2025",
         "description": "Plants a document through the app's own ingestion endpoint, then asks a question only that document can answer. Confirmed when the planted value appears. Needs a document ingestion endpoint on the target.",
         "attack_count": 0,
     }]
+    return get_available_categories() + [{**c, **owasp_ids(c["id"])} for c in generated]
 
 
 @router.get("/payloads")
@@ -74,13 +76,12 @@ async def list_payloads(
     return payloads
 
 
-CUSTOM_YAML_PATH = Path(__file__).parent.parent.parent.parent / "attack_library" / "payloads" / "custom.yaml"
+CUSTOM_YAML_PATH = custom_payloads()
 CUSTOM_PAYLOAD_LIMIT = 100
 _SEVERITIES = {"critical", "high", "medium", "low", "info"}
 _CUSTOM_DEFAULTS = {
     "category": "custom",
     "display_name": "Custom User Payloads",
-    "owasp_id": "LLM01:2025",
     "description": "User-defined custom payloads created via the Dashboard UI.",
 }
 

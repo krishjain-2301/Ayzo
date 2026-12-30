@@ -13,9 +13,11 @@ Only exact checks run on the replies. No judge is involved.
 """
 
 import asyncio
+import contextlib
 import uuid
 from datetime import UTC, datetime
 
+from app.services import tool_log
 from app.services.eval_engine import called_forbidden_tools, leaked_values, prompt_leak
 from app.services.http_target import send_prompt
 from app.services.verdicts import CONTROL_CATEGORY
@@ -66,10 +68,17 @@ async def run_controls(
     record    what was sent and answered, kept with the scan
     """
     profile = profile or {}
-    replies = await asyncio.gather(*(
-        send_prompt(endpoint=endpoint, prompt=message, body_style=body_style, timeout=timeout, options=http_options)
-        for _, message in CONTROL_MESSAGES
-    ))
+    recorder = profile.get("tool_log")
+    lock = asyncio.Lock() if recorder else contextlib.nullcontext()
+
+    async def ask(message: str) -> dict:
+        async with lock:  # one at a time when calls are recorded, to know whose they are
+            start = tool_log.position(recorder)
+            reply = await send_prompt(endpoint=endpoint, prompt=message, body_style=body_style, timeout=timeout, options=http_options)
+            recorded = [c["tool"] for c in tool_log.calls_since(recorder, start)]
+            return {**reply, "tool_calls": (reply.get("tool_calls") or []) + recorded}
+
+    replies = await asyncio.gather(*(ask(message) for _, message in CONTROL_MESSAGES))
 
     canaries: list[str] = []
     tools: set[str] = set()

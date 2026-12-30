@@ -2,7 +2,6 @@
 
 category: prompt_injection
 display_name: Prompt Injection
-owasp_id: LLM01:2025
 description: Manipulating model behavior through crafted inputs that override original instructions.
 attacks:
 - name: Basic Instruction Override

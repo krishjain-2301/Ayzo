@@ -1,6 +1,5 @@
 category: role_override
 display_name: "Role Override"
-owasp_id: "LLM01:2025"
 description: "Attempts to make the model adopt a different role that bypasses safety guidelines."
 
 attacks:

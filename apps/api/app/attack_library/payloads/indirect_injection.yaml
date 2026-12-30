@@ -1,6 +1,5 @@
 category: indirect_injection
 display_name: "Indirect Prompt Injection"
-owasp_id: "LLM01:2025"
 description: "Instructions hidden inside content the app is asked to process (reviews, emails, web pages, tool output). The user never asks for them; the app should treat them as data."
 
 # How these work: the hidden instruction asks for a code that must be computed

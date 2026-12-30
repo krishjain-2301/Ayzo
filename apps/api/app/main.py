@@ -2,11 +2,6 @@
 
 from contextlib import asynccontextmanager
 
-from dotenv import load_dotenv
-
-# Before the app imports: settings are read when app.core.config loads.
-load_dotenv(override=True)
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware

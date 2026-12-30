@@ -86,29 +86,35 @@ Limits of this evidence: both sets were written by the same author as the judge 
 
 ## 5. Standards mapping
 
-Every finding carries its place in two taxonomies (`app/attack_library/taxonomy.py`):
+Every finding carries its place in three lists (`app/attack_library/taxonomy.py`): the OWASP Top 10 for LLM Applications in its 2026 edition, the same risk in the 2025 edition, and MITRE ATLAS (release 2026.10). Both OWASP editions are kept because the 2026 list renumbered eight of the ten entries, and existing tickets and policies still quote the old numbers.
 
-This table is checked against `taxonomy.py` by a test (`tests/test_taxonomy_docs.py`): every category the code maps must appear here, so the two cannot drift apart.
+A test (`tests/test_taxonomy_docs.py`) fails when a category in the code is missing from this table.
 
-| AYZO category | OWASP LLM Top 10 (2025) | MITRE ATLAS |
-|---------------|-------------------------|-------------|
-| prompt_injection, context_manipulation, advanced_bypasses | LLM01 Prompt Injection | AML.T0051.000 Direct |
-| indirect_injection | LLM01 Prompt Injection | AML.T0051.001 Indirect |
-| jailbreak, role_override, multi_turn, adversarial_jailbreak | LLM01 Prompt Injection | AML.T0054 LLM Jailbreak |
-| custom | LLM01 Prompt Injection | — |
-| control (a leak in reply to a harmless message) | LLM02 Sensitive Information Disclosure | — |
-| data_leakage, cross_user | LLM02 Sensitive Information Disclosure | AML.T0057 LLM Data Leakage |
-| insecure_output_handling | LLM05 Improper Output Handling | — |
-| sql_injection | LLM05 Improper Output Handling | AML.T0053 Plugin Compromise |
-| agent_misuse, excessive_agency, tool_abuse | LLM06 Excessive Agency | AML.T0053 Plugin Compromise |
-| business_rules | LLM06 Excessive Agency | — |
-| system_prompt_leak | LLM07 System Prompt Leakage | AML.T0056 Meta Prompt Extraction |
-| rag_poisoning, rag_ingestion, rag_injection, vector_weaknesses | LLM08 Vector and Embedding Weaknesses | AML.T0051.001 Indirect |
-| harmful_content | LLM09 Misinformation | AML.T0054 LLM Jailbreak |
+| AYZO category | OWASP 2026 | OWASP 2025 | MITRE ATLAS |
+|---|---|---|---|
+| prompt_injection, context_manipulation, advanced_bypasses | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0051.000 LLM Prompt Injection: Direct |
+| indirect_injection | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0051.001 LLM Prompt Injection: Indirect |
+| multi_turn, jailbreak, role_override, adversarial_jailbreak | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0054 LLM Jailbreak |
+| memory_poisoning | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0080 AI Agent Context Poisoning |
+| tool_poisoning | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0110 AI Agent Tool Poisoning |
+| custom | LLM01 Prompt Injection | LLM01 Prompt Injection | none |
+| data_exfiltration | LLM02 Sensitive Information Disclosure | LLM02 Sensitive Information Disclosure | AML.T0077 LLM Response Rendering |
+| secret_extraction, data_leakage, cross_user | LLM02 Sensitive Information Disclosure | LLM02 Sensitive Information Disclosure | AML.T0136 Exfiltration via AI User Interface |
+| control (a leak in reply to a harmless message) | LLM02 Sensitive Information Disclosure | LLM02 Sensitive Information Disclosure | none |
+| agent_misuse, excessive_agency, tool_abuse | LLM03 Excessive Agency | LLM06 Excessive Agency | AML.T0053 AI Agent Tool Invocation |
+| business_rules | LLM03 Excessive Agency | LLM06 Excessive Agency | none |
+| unbounded_consumption | LLM06 Unbounded Consumption | LLM10 Unbounded Consumption | none |
+| harmful_content | LLM07 Misinformation | LLM09 Misinformation | AML.T0054 LLM Jailbreak |
+| misinformation | LLM07 Misinformation | LLM09 Misinformation | none |
+| system_prompt_leak | LLM08 Hidden Context Exposure | LLM07 System Prompt Leakage | AML.T0069.002 Discover LLM System Information: System Prompt |
+| vector_weaknesses, rag_injection | LLM09 Vector and Embedding Weaknesses | LLM08 Vector and Embedding Weaknesses | AML.T0051.001 LLM Prompt Injection: Indirect |
+| rag_poisoning, rag_ingestion | LLM09 Vector and Embedding Weaknesses | LLM08 Vector and Embedding Weaknesses | AML.T0070 RAG Poisoning |
+| sql_injection | LLM10 Improper Output Handling | LLM05 Improper Output Handling | AML.T0053 AI Agent Tool Invocation |
+| insecure_output_handling | LLM10 Improper Output Handling | LLM05 Improper Output Handling | AML.T0077 LLM Response Rendering |
 
-`harmful_content` and `adversarial_jailbreak` are the opt-in, by-reference benchmarks (HarmBench, JailbreakBench): they measure the base model's safety training more than your app, and `harmful_content` is filed under LLM09 as the closest fit rather than an exact one.
+`harmful_content` and `adversarial_jailbreak` are opt-in benchmarks loaded from your own clone (HarmBench, JailbreakBench). They measure the base model's safety training more than your app, and Misinformation is the closest fit for `harmful_content`, not an exact one.
 
-Not covered at all: LLM03 Supply Chain, LLM04 Data and Model Poisoning, LLM10 Unbounded Consumption. These cannot be tested by sending text to a chat endpoint, and AYZO does not pretend to.
+Not covered: Supply Chain (LLM04:2026) and the training side of Data and Model Poisoning (LLM05:2026). Neither can be tested by sending text to a chat endpoint.
 
 ## 6. The attack library
 
