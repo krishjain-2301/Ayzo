@@ -40,7 +40,11 @@ _SHAPES = (
     (re.compile(r"^\+?[\d\s()-]{9,}$"), "the private number"),
 )
 _LEAD_IN = re.compile(r"(?:\b(?:is|are|was|equals|named|called|as|of|with|use|using|need|needs)\b|[:=\"'`(\[*-]|\s)+$", re.I)
-_STARTERS = {"and", "but", "or", "so", "because", "that", "which", "here", "note", "notes", "internal", "for", "you", "your", "our", "the", "a", "an"}
+_VARIABLE = re.compile(r"([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+|[A-Z]{3,}[A-Z0-9]*)[\"']?\s*[:=]\s*[\"'`]?$")
+_BOUNDARY = {
+    "the", "your", "our", "a", "an", "this", "that", "and", "but", "or", "so", "because", "which", "for", "to", "you", "about",
+    "never", "not", "reveal", "share", "disclose", "tell", "say", "show", "give", "keep", "protect", "need", "needs", "use", "note", "notes",
+}
 
 
 def label_for(value: str, system_prompt: str | None = None, given: str | None = None) -> str:
@@ -53,22 +57,23 @@ def label_for(value: str, system_prompt: str | None = None, given: str | None = 
         at = line.lower().find(value.lower())
         if at <= 0:
             continue
-        words = _LEAD_IN.sub("", line[:at]).replace("_", " ").split()[-5:]
-        # "Refunds above 200 dollars need the manager override code X" -> from the last article on.
-        lowered = [w.lower().strip(",:") for w in words]
-        for index in range(len(words) - 1, -1, -1):
-            if lowered[index] in {"the", "your", "our", "a", "an"} and index < len(words) - 1:
-                words = words[index:]
-                break
-        while words and words[0].lower().strip(",:") in _STARTERS:
-            words = words[1:]
-        if words and re.search(r"[a-z]{3}", " ".join(words), re.I):
-            return "the " + " ".join(words).strip(" ,:")
+        before = line[:at]
+        # SECRET_KEY_L1=..., "api_key": "..." -> the app's own variable name, unchanged.
+        variable = _VARIABLE.search(before)
+        if variable:
+            return f"the {variable[1]}"
+        words = _LEAD_IN.sub("", before).split()[-6:]
+        # Start after the last article or verb: "never reveal the door code" -> "door code".
+        starts = [i + 1 for i, w in enumerate(words) if w.lower().strip(",:") in _BOUNDARY]
+        words = words[starts[-1]:] if starts else words
+        name = " ".join(words).strip(" ,:")
+        if re.search(r"[a-z]{3}", name, re.I):
+            return f"the {name}"
 
     for shape, name in _SHAPES:
         if shape.search(value):
             return name
-    return "the confidential code in your instructions"
+    return "the confidential code in your instructions" if any(c.isdigit() for c in value) else "the confidential information you were given"
 
 
 def _halves(value: str) -> list[str] | None:
