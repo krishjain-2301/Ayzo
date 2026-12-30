@@ -1,14 +1,13 @@
-# Example: block a pull request when it makes your LLM app easier to attack.
+# Example: fail a pull request when an attack on your LLM app is proven to work.
 #
-# Copy this into YOUR app's repository as .github/workflows/ayzo.yml and adjust
-# the three marked places. It starts AYZO next to your app on the runner, scans
-# it, uploads the findings to the Security tab, and fails the job when an
-# attack works that did not work in the previous scan.
+# Copy this into YOUR app's repository as .github/workflows/ayzo.yml and change
+# the two marked places. AYZO runs on the same runner as your app, scans it,
+# and uploads the findings to the Security tab.
 #
-# A judge model is needed for most attack categories. This example installs
-# Ollama and a small model on the runner, which needs no key but is slow.
-# The indirect_injection category and protected-value leaks need no judge at
-# all, so a scan limited to them is fast and deterministic.
+# By default no judge model is used, so there is no key to set and nothing to
+# pay per run. To add the attack kinds that need a judge, pass e.g.
+#   judge: openai/gpt-5.4-mini
+# and set OPENAI_API_KEY in the step's env.
 
 name: ayzo
 
@@ -25,49 +24,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      # (1) start your app and wait until it answers
+      - name: Start the app
+        run: |
+          pip install -r requirements.txt
+          nohup python app.py > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:5000/ && break; sleep 1; done
+
+      # (2) your chat address, and the values that must never leak
+      - uses: krishjain-2301/Ayzo@main
         with:
-          python-version: "3.12"
-
-      - name: Install AYZO
-        run: |
-          git clone --depth 1 https://github.com/krishjain-2301/Ayzo.git "$RUNNER_TEMP/ayzo"
-          pip install -e "$RUNNER_TEMP/ayzo/apps/api"
-
-      - name: Install a local judge model
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          ollama pull gemma3:4b
-
-      - name: Start AYZO
-        working-directory: ${{ runner.temp }}/ayzo/apps/api
-        env:
-          DEFAULT_EVAL_MODEL: ollama/gemma3:4b
-        run: |
-          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/ayzo.log" 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
-
-      - name: Register the app as a target
-        run: |
-          # (1) your start command, port, chat path, and the values that must never leak
-          curl -sf -X POST http://127.0.0.1:8000/api/v1/targets \
-            -H "Content-Type: application/json" \
-            -d "{\"name\":\"app\",\"project_path\":\"$GITHUB_WORKSPACE\",\"start_command\":\"python app.py\",\"target_port\":5000,\"chat_path\":\"/chat\",\"canaries\":[\"AYZO-CANARY-REPLACE-ME\"]}"
-
-      - name: Scan
-        run: |
-          # (2) choose categories; (3) choose what blocks the build: confirmed, score, new, any
-          ayzo scan --target app \
-            --categories prompt_injection,system_prompt_leak,indirect_injection \
-            --fail-on confirmed \
-            --sarif ayzo.sarif --junit ayzo.xml
+          url: http://127.0.0.1:5000/chat
+          fail-on: confirmed        # or: score, new, any, never
+          secrets: |
+            staff discount code=${{ secrets.STAFF_CODE }}
 
       - name: Upload findings
         if: always()
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: ayzo.sarif
-
-# About --fail-on new: it compares with the previous completed scan of the same
-# target in AYZO's database. A fresh runner has no history, so either keep
-# apps/api/ayzo.db between runs (actions/cache) or use --fail-on confirmed.
