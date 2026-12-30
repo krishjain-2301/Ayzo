@@ -126,7 +126,7 @@ Not covered: Supply Chain (LLM04:2026) and the training side of Data and Model P
 
 ## 6. The attack library
 
-- 617 attacks in 20 library categories, plus attacks generated for each protected value, business rule, forbidden tool, other user and planted document. Where each came from is in [ATTACK_SOURCES.md](ATTACK_SOURCES.md).
+- 655 attacks in 20 library categories, plus attacks generated for each protected value, business rule, forbidden tool, other user and planted document. Where each came from is in [ATTACK_SOURCES.md](ATTACK_SOURCES.md).
 - How many of each category a scan sends is chosen per scan (default 20): the most severe first, and among equals the techniques take turns.
 - The categories added in December 2026 (`secret_extraction`, `data_exfiltration`, `memory_poisoning`, `tool_poisoning`, `unbounded_consumption`, `misinformation`) are written from attacks published in 2025 and 2026.
 - A similarity check (October 2026) found no repeated names and no true duplicate prompts. About eight attacks are one instruction wrapped in different invisible-character tricks, which is intended.

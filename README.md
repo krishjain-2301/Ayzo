@@ -28,7 +28,7 @@ No app to test yet? `practice_bot/` has four that are broken on purpose.
 
 ## What it attacks
 
-617 attacks in the library, plus attacks written for your app from the secrets, rules, tools and users you describe.
+655 attacks in the library, plus attacks written for your app from the secrets, rules, tools and users you describe.
 
 | | |
 |---|---|
