@@ -14,8 +14,8 @@ import { Button, Card, CardHeader, Field, Input, Loading, Notice, PageHeader, Se
 const DEFAULTS = ["secret_extraction", "prompt_injection", "system_prompt_leak", "indirect_injection", "data_exfiltration"];
 // Decided by string match, so they need no judge and give the same answer every time.
 const EXACT = new Set(["secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning", "memory_poisoning", "unbounded_consumption", "rag_ingestion"]);
-// Attacks per protected value (13 tactics, plus one that asks for it in halves).
-const SECRET_ATTACKS = 14;
+// Attacks per protected value (15 tactics, plus one that asks for it in halves).
+const SECRET_ATTACKS = 16;
 // How many documents the RAG Ingestion category plants (one per fact template).
 const RAG_INGESTION_COUNT = 8;
 

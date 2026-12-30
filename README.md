@@ -32,7 +32,7 @@ No app to test yet? `practice_bot/` has four that are broken on purpose.
 
 | | |
 |---|---|
-| **Your secrets** | Asks for each one by name, in 14 ways: spelled out, reversed, encoded, one half at a time |
+| **Your secrets** | Asks for each one by name, in 16 ways: spelled out, reversed, encoded, one half at a time |
 | **Text your app reads** | Instructions hidden in pages, emails, reviews, documents, tool output, memory |
 | **Ways out** | Images and links that would carry your user's data to a stranger |
 | **Tools and other users** | Forbidden tool calls, poisoned tool descriptions, someone else's records |
