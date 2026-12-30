@@ -6,8 +6,6 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import AsyncMock, patch
 
-import pytest
-
 from app.attack_library.loader import load_all_payloads
 from app.attack_library.taxonomy import taxonomy_for
 from app.core import secretbox

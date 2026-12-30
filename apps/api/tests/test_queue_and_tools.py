@@ -9,8 +9,8 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from app.services import job_queue
-from app.services.control_messages import CONTROL_MESSAGES
 from app.services.attack_engine import attack_engine
+from app.services.control_messages import CONTROL_MESSAGES
 from app.services.tool_attacks import generate_tool_tests
 
 JUDGE = "app.services.eval_engine.llm_client.chat"

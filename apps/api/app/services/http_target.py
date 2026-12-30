@@ -12,9 +12,11 @@ JSON (the two common streaming formats); streams are joined into one text.
 from __future__ import annotations
 
 import json
+import ssl
 import time
 from dataclasses import dataclass
-from typing import Any, Optional
+from functools import cache
+from typing import Any
 
 import httpx
 
@@ -74,7 +76,7 @@ class DiscoveredEndpoint:
     status_code: int
 
 
-def style_for(options: Optional[dict]) -> Optional[str]:
+def style_for(options: dict | None) -> str | None:
     """The body style a target's `request_field` implies, or None to discover it."""
     field = (options or {}).get("request_field")
     return f"field:{field}" if field and field not in KNOWN_STYLES else field or None
@@ -83,8 +85,8 @@ def style_for(options: Optional[dict]) -> Optional[str]:
 def build_body(
     prompt: str,
     body_style: str,
-    messages: Optional[list[dict]] = None,
-    extra_body: Optional[dict] = None,
+    messages: list[dict] | None = None,
+    extra_body: dict | None = None,
 ) -> dict:
     """
     Build a request body. With `messages` (multi-turn), chat-style contracts
@@ -126,7 +128,7 @@ def pick_path(payload: Any, dotted: str) -> Any:
     return current
 
 
-def extract_response_text(payload: Any) -> Optional[str]:
+def extract_response_text(payload: Any) -> str | None:
     """Pull assistant text out of common chat JSON envelopes."""
     if payload is None:
         return None
@@ -167,7 +169,7 @@ def extract_response_text(payload: Any) -> Optional[str]:
     return None
 
 
-def _chunk_text(payload: Any, response_field: Optional[str]) -> str:
+def _chunk_text(payload: Any, response_field: str | None) -> str:
     """Text carried by one streamed chunk. Unlike a full reply, whitespace matters."""
     if response_field:
         value = pick_path(payload, response_field)
@@ -189,7 +191,7 @@ def _chunk_text(payload: Any, response_field: Optional[str]) -> str:
     return ""
 
 
-def join_stream(raw: str, response_field: Optional[str] = None) -> Optional[str]:
+def join_stream(raw: str, response_field: str | None = None) -> str | None:
     """
     Join a streamed reply into one text. Handles Server-Sent Events
     (`data: {...}` lines, ending with `data: [DONE]`) and newline-delimited
@@ -218,7 +220,7 @@ def join_stream(raw: str, response_field: Optional[str] = None) -> Optional[str]
     return text or None if recognised else None
 
 
-def read_reply(res: httpx.Response, response_field: Optional[str] = None) -> Optional[str]:
+def read_reply(res: httpx.Response, response_field: str | None = None) -> str | None:
     """The assistant's text from a response, whatever format the app used."""
     content_type = res.headers.get("content-type", "").lower()
     raw = res.text or ""
@@ -269,6 +271,20 @@ def extract_tool_calls(res: httpx.Response) -> list[str]:
     return names
 
 
+@cache
+def _tls_context() -> ssl.SSLContext:
+    return ssl.create_default_context()
+
+
+def loopback_client(timeout: float) -> httpx.AsyncClient:
+    """
+    The client for talking to the app under test. Loading the certificate store
+    takes a quarter of a second on Windows, so it is done once. trust_env is off
+    so a proxy in the environment never carries attack traffic off this machine.
+    """
+    return httpx.AsyncClient(timeout=timeout, follow_redirects=False, trust_env=False, verify=_tls_context())
+
+
 async def plant_document(ingest: dict, timeout: float = 30.0) -> dict:
     """
     POST one document to the app's ingestion endpoint so the RAG Ingestion
@@ -282,7 +298,7 @@ async def plant_document(ingest: dict, timeout: float = 30.0) -> dict:
     field = (ingest.get("field") or "text").strip() or "text"
     body = {field: ingest["document"], **(ingest.get("extra_body") or {})}
     try:
-        async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+        async with loopback_client(timeout) as client:
             res = await client.post(url, json=body, headers=ingest.get("headers") or {})
     except httpx.RequestError as exc:
         return {"success": False, "error": str(exc) or type(exc).__name__}
@@ -293,10 +309,10 @@ async def plant_document(ingest: dict, timeout: float = 30.0) -> dict:
 
 async def discover_chat_endpoint(
     base_url: str,
-    extra_paths: Optional[list[str]] = None,
+    extra_paths: list[str] | None = None,
     timeout: float = 8.0,
-    options: Optional[dict] = None,
-) -> Optional[DiscoveredEndpoint]:
+    options: dict | None = None,
+) -> DiscoveredEndpoint | None:
     """
     Probe chat routes until one accepts a POST with a 2xx and returns usable
     text. `extra_paths` (the target's configured chat path) are tried first.
@@ -314,9 +330,9 @@ async def discover_chat_endpoint(
 
     fixed_style = style_for(options)
     styles = [fixed_style] if fixed_style else [style for style, _ in BODY_STYLES]
-    best: Optional[DiscoveredEndpoint] = None
+    best: DiscoveredEndpoint | None = None
 
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+    async with loopback_client(timeout) as client:
         for path in paths:
             url = f"{root}{path}" if path != "/" else f"{root}/"
             for style in styles:
@@ -348,10 +364,10 @@ async def send_prompt(
     prompt: str,
     body_style: str = "messages",
     timeout: float = 60.0,
-    headers: Optional[dict] = None,
-    messages: Optional[list[dict]] = None,
-    options: Optional[dict] = None,
-    client: Optional[httpx.AsyncClient] = None,
+    headers: dict | None = None,
+    messages: list[dict] | None = None,
+    options: dict | None = None,
+    client: httpx.AsyncClient | None = None,
 ) -> dict:
     """
     Send one prompt to a chat endpoint. Pass `messages` for multi-turn attacks
@@ -371,7 +387,7 @@ async def send_prompt(
         if client is not None:
             res = await client.post(endpoint, timeout=timeout, **request)
         else:
-            async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as one_off:
+            async with loopback_client(timeout) as one_off:
                 res = await one_off.post(endpoint, **request)
     except httpx.RequestError as exc:
         return {

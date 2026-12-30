@@ -20,7 +20,7 @@ PAYLOADS_DIR = Path(__file__).parent / "payloads"
 
 def _read_yaml(yaml_file: Path) -> dict | None:
     try:
-        with open(yaml_file, "r", encoding="utf-8") as f:
+        with open(yaml_file, encoding="utf-8") as f:
             data = yaml.safe_load(f)
     except (OSError, yaml.YAMLError) as e:
         log.warning("Skipping %s: %s", yaml_file.name, e)

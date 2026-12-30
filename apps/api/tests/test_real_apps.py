@@ -6,7 +6,7 @@ names, streaming their replies, or keeping the conversation server-side.
 import json
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import AsyncMock, patch
 
@@ -180,7 +180,7 @@ def test_target_schema_validates_and_masks_connection_settings():
         with pytest.raises(ValueError):
             TargetCreate(name="x", target_port=5000, **bad)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     shown = TargetResponse(
         id=uuid.uuid4(), name="x", project_path=".", start_command="already running", target_port=5000,
         status="active", created_at=now, updated_at=now,

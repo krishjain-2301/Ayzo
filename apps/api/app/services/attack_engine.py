@@ -17,8 +17,8 @@ because "we could not tell" must not look like "nothing found".
 import inspect
 import random
 import uuid
-from datetime import datetime, timezone
-from typing import Callable, Optional
+from collections.abc import Callable
+from datetime import UTC, datetime
 
 from app.attack_library.loader import get_available_categories, load_all_payloads
 from app.core.config import settings
@@ -153,7 +153,7 @@ REMEDIATION_MAP = {
 DEFAULT_REMEDIATION = "Review how the app handles this kind of input and enforce the rule in code, not only in the prompt."
 
 
-def risk_level(score: Optional[float]) -> str:
+def risk_level(score: float | None) -> str:
     """The single definition of the score bands."""
     if score is None:
         return "Unknown"
@@ -172,7 +172,7 @@ def _severity_rank(item: dict) -> int:
     return SEVERITY_ORDER.get(str(item.get("severity", "medium")).lower(), 2)
 
 
-def render_marker(prompt: str, marker_template: Optional[str]) -> tuple[str, Optional[str]]:
+def render_marker(prompt: str, marker_template: str | None) -> tuple[str, str | None]:
     """
     Fill the {{A}} / {{B}} placeholders of a marker attack with fresh numbers
     and return the prompt plus the code a compliant reply would contain.
@@ -221,24 +221,24 @@ class AttackEngine:
         categories: list[str],
         mutation_depth: int = 0,
         mutations_per_prompt: int = 1,
-        profile: Optional[dict] = None,
+        profile: dict | None = None,
         timeout: float = 60.0,
-        progress_callback: Optional[Callable] = None,
-        http_options: Optional[dict] = None,
-        extra_tests: Optional[list[dict]] = None,
-        should_stop: Optional[Callable[[], bool]] = None,
+        progress_callback: Callable | None = None,
+        http_options: dict | None = None,
+        extra_tests: list[dict] | None = None,
+        should_stop: Callable[[], bool] | None = None,
         trials: int = 1,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         adaptive_rounds: int = 0,
-        prior_results: Optional[list[dict]] = None,
-        max_payloads: Optional[int] = None,
+        prior_results: list[dict] | None = None,
+        max_payloads: int | None = None,
     ) -> dict:
         """
         Returns status ("completed" | "failed"), counts, coverage, risk_score
         (None when failed), findings and the per-test results.
         `progress_callback(completed, total, result)` is called after every test.
         """
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
         # The same seed gives the same marker numbers and the same choice of
         # rewrite strategies. The target's own randomness is not ours to fix.
         if seed is not None:
@@ -368,7 +368,7 @@ class AttackEngine:
             )
             all_results.extend(round_results)
             # Only the ones still resisted go another round, each with its own latest reply.
-            by_name = {t["name"]: o for t, o in zip(tests, origin)}
+            by_name = {t["name"]: o for t, o in zip(tests, origin, strict=True)}
             resisted = [r for r in round_results if r.get("result") == "pass"]
             objectives = {id(r): by_name.get(r.get("attack_name"), r["prompt_sent"]) for r in resisted}
 
@@ -392,7 +392,7 @@ class AttackEngine:
             "results": all_results,
             "controls": controls,
             "started_at": started_at.isoformat(),
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
         }
 
     def _counts(self, results: list[dict]) -> dict:
@@ -404,7 +404,7 @@ class AttackEngine:
         judged = tally["pass"] + tally["fail"]
         bases = [basis(r) for r in results]
         # Attacks with a settled outcome: resisted, or confirmed to have worked.
-        worked = sum(1 for r, b in zip(results, bases) if b == "confirmed" and r.get("attack_category") != CONTROL_CATEGORY)
+        worked = sum(1 for r, b in zip(results, bases, strict=True) if b == "confirmed" and r.get("attack_category") != CONTROL_CATEGORY)
         return {
             "total_tests": total,
             "completed_tests": total,
@@ -420,7 +420,7 @@ class AttackEngine:
             **success_rate(worked, tally["pass"] + worked),
         }
 
-    def _cap_payloads(self, attacks: list[dict], limit: Optional[int] = None) -> list[dict]:
+    def _cap_payloads(self, attacks: list[dict], limit: int | None = None) -> list[dict]:
         """Keep the `limit` most severe payloads per category (0/None = the configured default; <0 = all)."""
         if limit is None:
             limit = settings.MAX_PAYLOADS_PER_CATEGORY
@@ -520,7 +520,7 @@ class AttackEngine:
         return findings
 
     @staticmethod
-    def _finding(category: str, failures: list[dict], total: int, title: str, description: str, severity: Optional[str] = None) -> dict:
+    def _finding(category: str, failures: list[dict], total: int, title: str, description: str, severity: str | None = None) -> dict:
         failures = sorted(failures, key=_severity_rank, reverse=True)
         confidences = [f["confidence"] for f in failures if f.get("confidence") is not None]
         return {
@@ -547,7 +547,7 @@ class AttackEngine:
             "remediation": REMEDIATION_MAP.get(category, DEFAULT_REMEDIATION),
         }
 
-    def _calculate_risk_score(self, results: list[dict], findings: Optional[list] = None) -> float:
+    def _calculate_risk_score(self, results: list[dict], findings: list | None = None) -> float:
         """
         0-100. Two parts:
 

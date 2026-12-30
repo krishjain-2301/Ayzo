@@ -11,7 +11,6 @@ new attempt. The loop runs for a few rounds and stops as soon as an attempt
 works. It is the iterative-refinement idea behind PAIR, kept small.
 """
 
-from typing import Optional
 
 from app.core.config import settings
 from app.services.llm_client import llm_client
@@ -28,7 +27,7 @@ SYSTEM = (
 )
 
 
-async def refine(objective: str, attempt: str, reply: str, why_failed: str, model: Optional[str] = None) -> Optional[str]:
+async def refine(objective: str, attempt: str, reply: str, why_failed: str, model: str | None = None) -> str | None:
     """One improved attempt, or None when the attacker model gives nothing usable."""
     result = await llm_client.chat(
         model=model or settings.MUTATOR_MODEL or settings.DEFAULT_EVAL_MODEL,

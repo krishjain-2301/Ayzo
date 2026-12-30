@@ -3,12 +3,12 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     attacks,
     campaigns,
-    reports,
-    targets,
-    conversational,
     cicd,
+    conversational,
     dummy,
+    reports,
     system,
+    targets,
 )
 
 api_router = APIRouter()

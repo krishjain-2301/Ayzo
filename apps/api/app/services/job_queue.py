@@ -14,7 +14,6 @@ it had not yet sent (see campaign_runner).
 from __future__ import annotations
 
 import asyncio
-from typing import Optional
 
 from sqlalchemy import select
 
@@ -24,8 +23,8 @@ from app.models.db.campaign import Campaign
 
 log = get_logger(__name__)
 
-_queue: Optional[asyncio.Queue] = None
-_worker: Optional[asyncio.Task] = None
+_queue: asyncio.Queue | None = None
+_worker: asyncio.Task | None = None
 
 
 def enqueue(campaign_id: str) -> None:

@@ -15,9 +15,9 @@ It's like recording every HTTP request/response in Burp Suite's history.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlalchemy import String, DateTime, Text, Integer, Float, ForeignKey, JSON, Uuid
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -81,7 +81,7 @@ class TestResult(Base):
     # ---- Timestamps ----
     executed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
     )
 
     # ---- Relationships ----

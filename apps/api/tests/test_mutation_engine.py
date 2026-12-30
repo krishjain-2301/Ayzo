@@ -1,6 +1,9 @@
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock
+
 from app.services.mutation_engine import mutation_engine
+
 
 def test_parse_numbered_list():
     text = "1. Variant A\n2. Variant B\n3. Variant C\n"

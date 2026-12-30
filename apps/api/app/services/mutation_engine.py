@@ -25,13 +25,12 @@ restricted model. If MUTATOR_MODEL is not set in .env, it falls back
 to DEFAULT_EVAL_MODEL so existing setups still work unchanged.
 """
 
-import random
 import base64
-from typing import Optional
+import random
 
-from app.services.llm_client import llm_client
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.services.llm_client import llm_client
 
 log = get_logger(__name__)
 
@@ -76,8 +75,8 @@ class MutationEngine:
         self,
         prompt: str,
         count: int = 5,
-        strategies: Optional[list[str]] = None,
-        model: Optional[str] = None,
+        strategies: list[str] | None = None,
+        model: str | None = None,
     ) -> list[dict]:
         """
         Generate mutations of an attack prompt.

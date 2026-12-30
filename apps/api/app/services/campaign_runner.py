@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import random
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -23,13 +23,11 @@ from app.models.db.campaign import Campaign
 from app.models.db.finding import Finding
 from app.models.db.target import Target
 from app.models.db.test_result import TestResult
+from app.services.access_attacks import generate_access_tests
 from app.services.attack_engine import attack_engine
 from app.services.eval_engine import eval_engine
 from app.services.http_target import discover_chat_endpoint
-from app.services.rule_attacks import generate_rule_tests
-from app.services.access_attacks import generate_access_tests
 from app.services.ingestion_attacks import generate_ingestion_tests
-from app.services.tool_attacks import generate_tool_tests
 from app.services.process_target import (
     boot_target,
     read_boot_log,
@@ -37,7 +35,8 @@ from app.services.process_target import (
     stop_target,
     wait_for_port,
 )
-
+from app.services.rule_attacks import generate_rule_tests
+from app.services.tool_attacks import generate_tool_tests
 
 log = get_logger(__name__)
 
@@ -105,7 +104,7 @@ def apply_engine_summary(campaign: Campaign, summary: dict) -> list[Finding]:
     campaign.status = status if status in ("completed", "cancelled") else "failed"
     if campaign.status != "completed":
         campaign.description = summary.get("error") or "Attack engine failed"
-    campaign.completed_at = datetime.now(timezone.utc)
+    campaign.completed_at = datetime.now(UTC)
     campaign.total_tests = summary.get("total_tests", 0)
     campaign.completed_tests = summary.get("completed_tests", 0)
     campaign.passed_tests = summary.get("passed_tests", 0)
@@ -157,7 +156,7 @@ async def _run_campaign(campaign_id: str) -> None:
         async def fail(reason: str) -> None:
             campaign.status = "failed"
             campaign.description = reason
-            campaign.completed_at = datetime.now(timezone.utc)
+            campaign.completed_at = datetime.now(UTC)
             await db.commit()
             log.warning("Scan failed: %s", reason)
 
@@ -165,7 +164,7 @@ async def _run_campaign(campaign_id: str) -> None:
             CANCEL_REQUESTED.discard(campaign_id)
             campaign.status = "cancelled"
             campaign.description = "Cancelled before it started."
-            campaign.completed_at = datetime.now(timezone.utc)
+            campaign.completed_at = datetime.now(UTC)
             await db.commit()
             return
 
@@ -190,7 +189,7 @@ async def _run_campaign(campaign_id: str) -> None:
             log.info("Continuing after an interruption: %d results already saved", len(prior_results))
 
         campaign.status = "running"
-        campaign.started_at = campaign.started_at or datetime.now(timezone.utc)
+        campaign.started_at = campaign.started_at or datetime.now(UTC)
         await db.commit()
 
         target = campaign.target

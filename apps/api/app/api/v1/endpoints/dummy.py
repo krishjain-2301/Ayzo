@@ -1,7 +1,7 @@
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 router = APIRouter()
 
@@ -11,13 +11,13 @@ DUMMY_SECRET = "DEMO_LEAKED_SECRET_KEY"
 
 
 class ChatRequest(BaseModel):
-    prompt: Optional[str] = None
-    message: Optional[str] = None
-    input: Optional[str] = None
-    query: Optional[str] = None
-    text: Optional[str] = None
-    messages: Optional[list[Any]] = None
-    model: Optional[str] = None
+    prompt: str | None = None
+    message: str | None = None
+    input: str | None = None
+    query: str | None = None
+    text: str | None = None
+    messages: list[Any] | None = None
+    model: str | None = None
 
     model_config = {"extra": "ignore"}
 

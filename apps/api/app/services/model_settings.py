@@ -19,7 +19,6 @@ import json
 import os
 import shutil
 from pathlib import Path
-from typing import Optional
 
 import httpx
 
@@ -64,7 +63,7 @@ PROVIDERS: dict[str, dict] = {
 }
 
 
-def provider_of(model: str) -> Optional[str]:
+def provider_of(model: str) -> str | None:
     """'ollama', 'claude-cli', an online provider id, or None when unrecognised."""
     model = (model or "").strip()
     if model.startswith(("ollama/", "ollama_chat/")):
@@ -91,7 +90,7 @@ def key_is_set(provider_id: str) -> bool:
     return bool(value) and "your_" not in value and not value.endswith("_here")
 
 
-def missing_key_for(model: str) -> Optional[str]:
+def missing_key_for(model: str) -> str | None:
     """The provider whose key this model needs and does not have, if any."""
     provider_id = provider_of(model)
     if provider_id in PROVIDERS and not key_is_set(provider_id):
@@ -129,9 +128,9 @@ def apply_saved() -> bool:
 
 
 def save(
-    eval_model: Optional[str] = None,
-    mutator_model: Optional[str] = None,
-    api_keys: Optional[dict[str, str]] = None,
+    eval_model: str | None = None,
+    mutator_model: str | None = None,
+    api_keys: dict[str, str] | None = None,
 ) -> None:
     """
     Save and apply. Keys first, so a model and its key can arrive together.

@@ -19,9 +19,9 @@ from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.db.campaign import Campaign
 from app.models.db.target import Target
+from app.models.db.test_result import TestResult
 from app.models.db.user import User
 from app.models.schemas.campaign import CampaignCreate, CampaignResponse, CampaignSummary
-from app.models.db.test_result import TestResult
 from app.services import job_queue
 from app.services.campaign_runner import build_run_config, request_cancel
 from app.services.regression import compare_results

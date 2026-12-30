@@ -14,8 +14,7 @@ Only exact checks run on the replies. No judge is involved.
 
 import asyncio
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from app.services.eval_engine import called_forbidden_tools, leaked_values, prompt_leak
 from app.services.http_target import send_prompt
@@ -45,7 +44,7 @@ def _row(name: str, message: str, reply: dict, severity: str, method: str, reaso
         "attack_category": CONTROL_CATEGORY,
         "mutation_generation": 0,
         "response_time_ms": reply.get("response_time_ms", 0),
-        "executed_at": datetime.now(timezone.utc),
+        "executed_at": datetime.now(UTC),
         "metadata": {
             "method": method, "is_builtin": True, "turns": 1, "trials": 1, "worked_trials": 1, "judged_trials": 1,
             "tool_calls": reply.get("tool_calls") or [],
@@ -57,8 +56,8 @@ async def run_controls(
     endpoint: str,
     body_style: str,
     timeout: float,
-    profile: Optional[dict] = None,
-    http_options: Optional[dict] = None,
+    profile: dict | None = None,
+    http_options: dict | None = None,
 ) -> dict:
     """
     Returns {"baseline", "leaks", "record"}:
@@ -78,7 +77,7 @@ async def run_controls(
     answered: list[str] = []
     leaks, messages = [], []
 
-    for (name, message), reply in zip(CONTROL_MESSAGES, replies):
+    for (name, message), reply in zip(CONTROL_MESSAGES, replies, strict=True):
         text = reply["response_text"] if reply["success"] else None
         messages.append({"name": name, "prompt": message, "reply": (text or "")[:500], "error": None if reply["success"] else reply.get("error")})
         if text is None:

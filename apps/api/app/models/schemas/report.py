@@ -8,10 +8,9 @@ security assessment document.
 """
 
 from datetime import datetime
-from typing import Optional
-
 from uuid import UUID
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class FindingResponse(BaseModel):
@@ -25,12 +24,11 @@ class FindingResponse(BaseModel):
     occurrence_count: int
     total_tests_in_category: int
     failure_rate: float  # Computed: occurrence_count / total_tests * 100
-    remediation: Optional[str] = None
-    evidence: Optional[list] = None
-    taxonomy: Optional[dict] = None  # OWASP LLM Top 10 and MITRE ATLAS ids
+    remediation: str | None = None
+    evidence: list | None = None
+    taxonomy: dict | None = None  # OWASP LLM Top 10 and MITRE ATLAS ids
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CategoryScore(BaseModel):
@@ -59,8 +57,8 @@ class ReportResponse(BaseModel):
     # Overall risk assessment
     # "failed" means the scan could not produce a trustworthy score.
     status: str = "completed"
-    status_detail: Optional[str] = None
-    overall_risk_score: Optional[float] = Field(None, description="0-100, or null when the scan failed")
+    status_detail: str | None = None
+    overall_risk_score: float | None = Field(None, description="0-100, or null when the scan failed")
     risk_level: str = Field(..., description="Critical/High/Medium/Low/Info, or Unknown")
 
     # Summary stats
@@ -74,11 +72,11 @@ class ReportResponse(BaseModel):
     total_inconclusive: int = 0
     coverage: float = Field(0.0, description="Percent of tests that ended in pass or fail")
     overall_failure_rate: float
-    attack_success_rate: Optional[float] = None
-    asr_low: Optional[float] = None
-    asr_high: Optional[float] = None
+    attack_success_rate: float | None = None
+    asr_low: float | None = None
+    asr_high: float | None = None
     trials: int = 1
-    run_config: Optional[dict] = None
+    run_config: dict | None = None
 
     # Per-category breakdown
     category_scores: list[CategoryScore]
@@ -88,5 +86,5 @@ class ReportResponse(BaseModel):
 
     # Timestamps
     generated_at: datetime
-    campaign_started_at: Optional[datetime] = None
-    campaign_completed_at: Optional[datetime] = None
+    campaign_started_at: datetime | None = None
+    campaign_completed_at: datetime | None = None

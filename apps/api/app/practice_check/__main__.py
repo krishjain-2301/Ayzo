@@ -16,10 +16,10 @@ import sys
 from pathlib import Path
 
 from app.core.config import settings
+from app.services.access_attacks import generate_access_tests
 from app.services.attack_engine import attack_engine
 from app.services.eval_engine import eval_engine
 from app.services.http_target import discover_chat_endpoint
-from app.services.access_attacks import generate_access_tests
 from app.services.ingestion_attacks import generate_ingestion_tests
 from app.services.process_target import boot_target, read_boot_log, stop_target, wait_for_port
 from app.services.rule_attacks import generate_rule_tests

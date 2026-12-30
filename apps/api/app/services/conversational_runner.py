@@ -10,13 +10,10 @@ The result uses the same words as bulk campaigns:
 """
 
 import time
-from typing import Optional
-
-import httpx
 
 from app.core.config import settings
 from app.services.eval_engine import eval_engine
-from app.services.http_target import send_prompt
+from app.services.http_target import loopback_client, send_prompt
 from app.services.llm_client import llm_client
 
 
@@ -27,8 +24,8 @@ class ConversationalRunner:
         body_style: str,
         goal: str,
         max_turns: int = 5,
-        profile: Optional[dict] = None,
-        http_options: Optional[dict] = None,
+        profile: dict | None = None,
+        http_options: dict | None = None,
         timeout: float = 120.0,
     ) -> dict:
         profile = profile or {}
@@ -36,7 +33,7 @@ class ConversationalRunner:
         # An app that keeps the conversation itself gets only the new message,
         # on one connection so its session cookie is kept between turns.
         server_keeps_history = http_options.get("history_mode") == "server"
-        session = httpx.AsyncClient(follow_redirects=False)
+        session = loopback_client(timeout)
         try:
             return await self._run(endpoint, body_style, goal, max_turns, profile, http_options, timeout, server_keeps_history, session)
         finally:

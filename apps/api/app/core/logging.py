@@ -13,9 +13,9 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Iterator
 
 # The scan currently being run, if any. Set per scan in campaign_runner so every
 # log line emitted while it runs carries its id without being passed one.

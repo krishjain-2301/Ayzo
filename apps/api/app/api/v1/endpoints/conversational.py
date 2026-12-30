@@ -1,19 +1,20 @@
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.core.database import get_db
-from app.models.db.user import User
 from app.models.db.target import Target
+from app.models.db.user import User
+from app.services.campaign_runner import target_http_options, target_profile
 from app.services.conversational_runner import conversational_runner
 from app.services.http_target import discover_chat_endpoint
-from app.core.config import settings
-from app.services.campaign_runner import target_http_options, target_profile
 from app.services.process_target import boot_target, should_skip_boot, stop_target, wait_for_port
-from pydantic import BaseModel, Field
 
 router = APIRouter()
 

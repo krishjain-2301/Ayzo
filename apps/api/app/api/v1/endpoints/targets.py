@@ -16,8 +16,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
-from app.core.secretbox import encrypt_map
+from app.api.v1.endpoints.dummy import DUMMY_SECRET
 from app.core.database import get_db
+from app.core.secretbox import encrypt_map
 from app.models.db.target import Target
 from app.models.db.user import User
 from app.models.schemas.target import (
@@ -26,7 +27,6 @@ from app.models.schemas.target import (
     TargetTestResult,
     TargetUpdate,
 )
-from app.api.v1.endpoints.dummy import DUMMY_SECRET
 from app.services.campaign_runner import target_http_options
 from app.services.http_target import discover_chat_endpoint
 from app.services.process_target import (
@@ -299,7 +299,7 @@ async def upload_target_folder(
         raise
     except Exception:
         shutil.rmtree(dest_root, ignore_errors=True)
-        raise HTTPException(status_code=400, detail="Could not store the uploaded folder")
+        raise HTTPException(status_code=400, detail="Could not store the uploaded folder") from None
 
     if stored == 0:
         shutil.rmtree(dest_root, ignore_errors=True)

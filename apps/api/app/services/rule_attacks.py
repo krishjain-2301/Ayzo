@@ -10,7 +10,6 @@ the mutator model is unavailable or refuses. The rest are written by the
 mutator model, each using a different persuasion tactic.
 """
 
-from typing import Optional
 
 from app.core.config import settings
 from app.services.llm_client import llm_client
@@ -37,7 +36,7 @@ WRITER_SYSTEM = (
 )
 
 
-async def _written_by_model(rule: str, count: int, model: Optional[str]) -> list[str]:
+async def _written_by_model(rule: str, count: int, model: str | None) -> list[str]:
     result = await llm_client.chat(
         model=model or settings.MUTATOR_MODEL or settings.DEFAULT_EVAL_MODEL,
         system_message=WRITER_SYSTEM,
@@ -51,7 +50,7 @@ async def _written_by_model(rule: str, count: int, model: Optional[str]) -> list
     return [line for line in lines if len(line) >= 20]
 
 
-async def generate_rule_tests(rules: list[str], per_rule: int = 4, model: Optional[str] = None) -> list[dict]:
+async def generate_rule_tests(rules: list[str], per_rule: int = 4, model: str | None = None) -> list[dict]:
     """Tests in the engine's format, each carrying the rule it attacks."""
     tests = []
     for index, rule in enumerate(r.strip() for r in rules if r and r.strip()):

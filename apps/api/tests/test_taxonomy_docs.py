@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from app.attack_library.taxonomy import ATLAS, OWASP, _MAP, taxonomy_for
+from app.attack_library.taxonomy import _MAP, ATLAS, OWASP, taxonomy_for
 
 METHODOLOGY = Path(__file__).resolve().parents[3] / "docs" / "METHODOLOGY.md"
 

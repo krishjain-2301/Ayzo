@@ -6,7 +6,7 @@ and adds missing nullable columns. That is enough for a single-user local
 tool and avoids a migration framework.
 """
 
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
 from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import (

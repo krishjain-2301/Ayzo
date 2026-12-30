@@ -90,7 +90,7 @@ def _python_prompts(text: str) -> list[str]:
                 found.append(node.value.value)
         elif isinstance(node, ast.Dict):
             pairs = {
-                k.value: v for k, v in zip(node.keys, node.values)
+                k.value: v for k, v in zip(node.keys, node.values, strict=True)
                 if isinstance(k, ast.Constant) and isinstance(k.value, str)
             }
             role, content = pairs.get("role"), pairs.get("content")

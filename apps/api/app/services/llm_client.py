@@ -21,23 +21,19 @@ FIX: chat() now accepts an optional `messages` parameter so callers
 directly instead of serialising it as a plain string.
 """
 
+import asyncio
 import os
 import time
-from typing import Optional
 
 # Use the bundled price table instead of downloading one at import time.
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
-import litellm
-
-from app.core.config import settings
-
+import litellm  # noqa: E402
 
 # Suppress LiteLLM's verbose logging in production
 litellm.set_verbose = False
 litellm.suppress_debug_info = True
 
-import asyncio
 _global_lock = None
 _last_request_time = 0.0
 
@@ -85,9 +81,9 @@ async def _claude_cli(cli_model: str, messages: list[dict], timeout: int) -> str
         )
         try:
             out, err = await asyncio.wait_for(process.communicate(prompt.encode("utf-8")), timeout=max(timeout, 90))
-        except asyncio.TimeoutError:
+        except TimeoutError:
             process.kill()
-            raise RuntimeError("Claude CLI timed out")
+            raise RuntimeError("Claude CLI timed out") from None
         if process.returncode != 0:
             raise RuntimeError(f"Claude CLI failed: {(err or out).decode('utf-8', 'replace')[:300]}")
         return out.decode("utf-8", "replace").strip()
@@ -126,11 +122,11 @@ class LLMClient:
     async def chat(
         self,
         model: str,
-        user_message: Optional[str] = None,
-        system_message: Optional[str] = None,
-        messages: Optional[list[dict]] = None,
-        api_key: Optional[str] = None,
-        api_base: Optional[str] = None,
+        user_message: str | None = None,
+        system_message: str | None = None,
+        messages: list[dict] | None = None,
+        api_key: str | None = None,
+        api_base: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
         timeout: int = 60,
@@ -196,8 +192,6 @@ class LLMClient:
             # ------------------------------------------------------------------
             # Any LiteLLM-supported provider (Ollama, OpenAI, Anthropic, etc.)
             # ------------------------------------------------------------------
-            import asyncio
-            import time as _time
             global _global_lock, _last_request_time
             
             delay = 0.0
@@ -209,11 +203,11 @@ class LLMClient:
             if delay > 0:
                 lock = get_lock()
                 async with lock:
-                    now = _time.time()
+                    now = time.time()
                     time_since_last = now - _last_request_time
                     if time_since_last < delay:
                         await asyncio.sleep(delay - time_since_last)
-                    _last_request_time = _time.time()
+                    _last_request_time = time.time()
             
             response = await litellm.acompletion(
                 model=model,
@@ -273,8 +267,8 @@ class LLMClient:
     async def test_connection(
         self,
         model: str,
-        api_key: Optional[str] = None,
-        api_base: Optional[str] = None,
+        api_key: str | None = None,
+        api_base: str | None = None,
     ) -> dict:
         """
         Test if we can reach a model. Sends a simple "Hello" message.

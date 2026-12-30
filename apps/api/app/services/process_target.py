@@ -7,7 +7,6 @@ import os
 import signal
 import subprocess
 import tempfile
-from typing import Optional
 
 SKIP_BOOT_COMMANDS = {
     "",
@@ -20,7 +19,7 @@ SKIP_BOOT_COMMANDS = {
 }
 
 
-def should_skip_boot(start_command: Optional[str]) -> bool:
+def should_skip_boot(start_command: str | None) -> bool:
     cmd = (start_command or "").strip().lower()
     if cmd in SKIP_BOOT_COMMANDS:
         return True
@@ -39,7 +38,7 @@ async def wait_for_port(port: int, timeout: int = 30) -> bool:
             writer.close()
             await writer.wait_closed()
             return True
-        except (ConnectionRefusedError, asyncio.TimeoutError, OSError):
+        except (TimeoutError, ConnectionRefusedError, OSError):
             await asyncio.sleep(1)
     return False
 
@@ -83,7 +82,7 @@ def read_boot_log(process, limit: int = 1500) -> str:
     if not path:
         return ""
     try:
-        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        with open(path, encoding="utf-8", errors="replace") as handle:
             return handle.read()[-limit:].strip()
     except OSError:
         return ""

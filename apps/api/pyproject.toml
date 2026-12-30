@@ -5,23 +5,23 @@ description = "AYZO - local red teaming for LLM apps (API)"
 requires-python = ">=3.12"
 dependencies = [
     # ---- Web Framework ----
-    "fastapi>=0.115.0",          # The API framework (handles HTTP requests)
-    "uvicorn[standard]>=0.32.0", # ASGI server (actually runs the FastAPI app)
+    "fastapi>=0.168.0",          # The API framework (handles HTTP requests)
+    "uvicorn[standard]>=0.58.0", # ASGI server (actually runs the FastAPI app)
     # ---- Database ----
-    "sqlalchemy[asyncio]>=2.0.0", # ORM - interact with SQLite using Python objects
-    "aiosqlite>=0.20.0",          # Async SQLite driver (zero-setup local database)
+    "sqlalchemy[asyncio]>=2.1.0", # ORM - interact with SQLite using Python objects
+    "aiosqlite>=0.22.0",          # Async SQLite driver (zero-setup local database)
     # ---- Uploads ----
-    "python-multipart>=0.0.9",    # Form data parsing (folder upload)
-    "cryptography>=42.0.0",       # Encrypts stored API keys and target headers
+    "python-multipart>=0.0.37",    # Form data parsing (folder upload)
+    "cryptography>=51.0.0",       # Encrypts stored API keys and target headers
     # ---- AI / LLM ----
-    "litellm>=1.50.0",            # Unified API for ALL LLMs (Ollama, Groq, OpenAI, etc.)
-    "httpx>=0.28.0",              # Async HTTP client (for attacking target apps)
+    "litellm>=1.115.0",            # Unified API for ALL LLMs (Ollama, Groq, OpenAI, etc.)
+    "httpx>=0.29.0",              # Async HTTP client (for attacking target apps)
     # ---- Data & Validation ----
-    "pydantic>=2.10.0",           # Data validation & serialization
-    "pydantic-settings>=2.6.0",   # Load settings from .env files
-    "pyyaml>=6.0",                # Parse YAML attack payload files
+    "pydantic>=2.14.0",           # Data validation & serialization
+    "pydantic-settings>=2.16.0",   # Load settings from .env files
+    "pyyaml>=6.0.0",                # Parse YAML attack payload files
     # ---- Utilities ----
-    "python-dotenv>=1.0.0",       # Load .env files
+    "python-dotenv>=1.2.0",       # Load .env files
 ]
 
 [build-system]
@@ -36,12 +36,27 @@ ayzo = "app.cli:main"
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.24.0",
-    "pytest-cov>=6.0.0",
-    "ruff>=0.8.0",               # Python linter + formatter (replaces black + flake8)
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.0",               # Python linter + formatter (replaces black + flake8)
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.uv]
+# Only take releases that have been public for a while: a hijacked package is
+# usually found within days.
+exclude-newer = "7 days"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+per-file-ignores = { "app/main.py" = ["E402"] }
+ignore = ["B008"]  # Depends(...) and Query(...) defaults are how FastAPI works

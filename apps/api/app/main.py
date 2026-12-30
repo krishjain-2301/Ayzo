@@ -1,7 +1,10 @@
 """AYZO API entry point. Single local user, no login, loopback only."""
 
 from contextlib import asynccontextmanager
+
 from dotenv import load_dotenv
+
+# Before the app imports: settings are read when app.core.config loads.
 load_dotenv(override=True)
 
 from fastapi import FastAPI
@@ -9,12 +12,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
+from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.database import engine, ensure_schema
 from app.core.logging import get_logger, setup_logging
 
 # Import all models so ensure_schema() sees every table.
-from app.models.db import user, target, campaign, test_result, finding  # noqa: F401
+from app.models.db import campaign, finding, target, test_result, user  # noqa: F401
 
 setup_logging()
 log = get_logger(__name__)
@@ -104,5 +108,4 @@ async def root():
     }
 
 
-from app.api.v1.router import api_router
 app.include_router(api_router, prefix="/api/v1")

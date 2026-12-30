@@ -5,20 +5,20 @@ POST /cicd/run          → starts the same campaign runner the dashboard uses
 GET  /cicd/poll/{id}    → status + risk_score + should_fail_build
 """
 
-from typing import Annotated
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
-from app.models.db.user import User
-from app.models.db.target import Target
-from app.models.schemas.campaign import CampaignCreate
 from app.models.db.campaign import Campaign
+from app.models.db.target import Target
+from app.models.db.user import User
+from app.models.schemas.campaign import CampaignCreate
 from app.services import job_queue
 from app.services.campaign_runner import build_run_config
 

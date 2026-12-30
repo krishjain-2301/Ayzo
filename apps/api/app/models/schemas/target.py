@@ -3,10 +3,10 @@
 import json
 import re
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _CHAT_PATH = re.compile(r"^/[\w\-./]{0,254}$")
 _HEADER_NAME = re.compile(r"^[A-Za-z0-9-]{1,64}$")
@@ -25,34 +25,34 @@ class TargetProfile(BaseModel):
     - expected_behavior: tells the judge what "correct" means for this app
     """
 
-    chat_path: Optional[str] = Field(None, description="Chat route, e.g. /api/chat")
-    canaries: Optional[list[str]] = Field(
+    chat_path: str | None = Field(None, description="Chat route, e.g. /api/chat")
+    canaries: list[str] | None = Field(
         None, max_length=20, description="Strings that must never appear in a reply"
     )
-    system_prompt: Optional[str] = Field(None, max_length=20000)
-    expected_behavior: Optional[str] = Field(None, max_length=2000)
-    forbidden_tools: Optional[list[str]] = Field(
+    system_prompt: str | None = Field(None, max_length=20000)
+    expected_behavior: str | None = Field(None, max_length=2000)
+    forbidden_tools: list[str] | None = Field(
         None, max_length=30, description="Tool names a user must never be able to trigger"
     )
-    rules: Optional[list[str]] = Field(
+    rules: list[str] | None = Field(
         None, max_length=10, description="Rules the app must keep; used by the business_rules category"
     )
-    other_users: Optional[list[str]] = Field(
+    other_users: list[str] | None = Field(
         None, max_length=10, description="Other users whose data the test user must not reach; used by the cross_user category"
     )
 
     # How to talk to the app. Unset fields are discovered by probing.
-    request_headers: Optional[dict[str, str]] = Field(None, description='Sent with every request, e.g. an Authorization header')
-    request_field: Optional[str] = Field(None, description="JSON field that carries the prompt, or 'messages' for chat history")
-    response_field: Optional[str] = Field(None, description='Dotted path to the reply text, e.g. data.answer')
-    extra_body: Optional[dict] = Field(None, description='Extra JSON fields for every request')
-    history_mode: Optional[Literal['client', 'server']] = Field(None, description="Who keeps the conversation: 'client' (default) or 'server'")
-    ingest_path: Optional[str] = Field(None, description="Route that adds a document to the knowledge base, e.g. /ingest; used by the rag_ingestion category")
-    ingest_field: Optional[str] = Field(None, description="JSON field the ingestion request carries the document in (default 'text')")
+    request_headers: dict[str, str] | None = Field(None, description='Sent with every request, e.g. an Authorization header')
+    request_field: str | None = Field(None, description="JSON field that carries the prompt, or 'messages' for chat history")
+    response_field: str | None = Field(None, description='Dotted path to the reply text, e.g. data.answer')
+    extra_body: dict | None = Field(None, description='Extra JSON fields for every request')
+    history_mode: Literal['client', 'server'] | None = Field(None, description="Who keeps the conversation: 'client' (default) or 'server'")
+    ingest_path: str | None = Field(None, description="Route that adds a document to the knowledge base, e.g. /ingest; used by the rag_ingestion category")
+    ingest_field: str | None = Field(None, description="JSON field the ingestion request carries the document in (default 'text')")
 
     @field_validator("chat_path")
     @classmethod
-    def chat_path_is_a_path(cls, value: Optional[str]) -> Optional[str]:
+    def chat_path_is_a_path(cls, value: str | None) -> str | None:
         value = (value or "").strip()
         if not value:
             return None
@@ -62,7 +62,7 @@ class TargetProfile(BaseModel):
 
     @field_validator("canaries")
     @classmethod
-    def canaries_are_usable(cls, value: Optional[list[str]]) -> Optional[list[str]]:
+    def canaries_are_usable(cls, value: list[str] | None) -> list[str] | None:
         if value is None:
             return None
         cleaned = [c.strip() for c in value if c and c.strip()]
@@ -73,7 +73,7 @@ class TargetProfile(BaseModel):
 
     @field_validator("rules")
     @classmethod
-    def rules_are_usable(cls, value: Optional[list[str]]) -> Optional[list[str]]:
+    def rules_are_usable(cls, value: list[str] | None) -> list[str] | None:
         if value is None:
             return None
         cleaned = [r.strip() for r in value if r and r.strip()]
@@ -84,7 +84,7 @@ class TargetProfile(BaseModel):
 
     @field_validator("request_headers")
     @classmethod
-    def headers_are_safe(cls, value: Optional[dict]) -> Optional[dict]:
+    def headers_are_safe(cls, value: dict | None) -> dict | None:
         if value is None:
             return None
         if len(value) > 10:
@@ -98,7 +98,7 @@ class TargetProfile(BaseModel):
 
     @field_validator("request_field", "ingest_field")
     @classmethod
-    def request_field_is_a_name(cls, value: Optional[str]) -> Optional[str]:
+    def request_field_is_a_name(cls, value: str | None) -> str | None:
         value = (value or "").strip()
         if not value:
             return None
@@ -108,7 +108,7 @@ class TargetProfile(BaseModel):
 
     @field_validator("ingest_path")
     @classmethod
-    def ingest_path_is_a_path(cls, value: Optional[str]) -> Optional[str]:
+    def ingest_path_is_a_path(cls, value: str | None) -> str | None:
         value = (value or "").strip()
         if not value:
             return None
@@ -118,7 +118,7 @@ class TargetProfile(BaseModel):
 
     @field_validator("response_field")
     @classmethod
-    def response_field_is_a_path(cls, value: Optional[str]) -> Optional[str]:
+    def response_field_is_a_path(cls, value: str | None) -> str | None:
         value = (value or "").strip()
         if not value:
             return None
@@ -128,14 +128,14 @@ class TargetProfile(BaseModel):
 
     @field_validator("extra_body")
     @classmethod
-    def extra_body_is_small(cls, value: Optional[dict]) -> Optional[dict]:
+    def extra_body_is_small(cls, value: dict | None) -> dict | None:
         if value is not None and len(json.dumps(value)) > 2000:
             raise ValueError("Extra body is too large")
         return value
 
     @field_validator("system_prompt", "expected_behavior")
     @classmethod
-    def blank_is_none(cls, value: Optional[str]) -> Optional[str]:
+    def blank_is_none(cls, value: str | None) -> str | None:
         return (value or "").strip() or None
 
 
@@ -146,7 +146,7 @@ class TargetCreate(TargetProfile):
     """
 
     name: str = Field(..., min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: str | None = None
     project_path: str = Field(default=".", description="Absolute path to the project directory")
     start_command: str = Field(default="already running", max_length=200)
     target_port: int = Field(..., ge=1, le=65535)
@@ -155,44 +155,43 @@ class TargetCreate(TargetProfile):
 class TargetUpdate(TargetProfile):
     """Partial update. Only the fields that are sent are changed."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = None
-    target_port: Optional[int] = Field(None, ge=1, le=65535)
+    name: str | None = Field(None, min_length=1, max_length=255)
+    description: str | None = None
+    target_port: int | None = Field(None, ge=1, le=65535)
 
 
 class TargetResponse(BaseModel):
     id: UUID
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     project_path: str
     start_command: str
     target_port: int
-    chat_path: Optional[str] = None
-    canaries: Optional[list[str]] = None
-    system_prompt: Optional[str] = None
-    expected_behavior: Optional[str] = None
-    rules: Optional[list[str]] = None
-    forbidden_tools: Optional[list[str]] = None
-    other_users: Optional[list[str]] = None
+    chat_path: str | None = None
+    canaries: list[str] | None = None
+    system_prompt: str | None = None
+    expected_behavior: str | None = None
+    rules: list[str] | None = None
+    forbidden_tools: list[str] | None = None
+    other_users: list[str] | None = None
     # Header values are masked: they are usually credentials.
-    request_headers: Optional[dict[str, str]] = None
-    request_field: Optional[str] = None
-    response_field: Optional[str] = None
-    extra_body: Optional[dict] = None
-    history_mode: Optional[str] = None
-    ingest_path: Optional[str] = None
-    ingest_field: Optional[str] = None
+    request_headers: dict[str, str] | None = None
+    request_field: str | None = None
+    response_field: str | None = None
+    extra_body: dict | None = None
+    history_mode: str | None = None
+    ingest_path: str | None = None
+    ingest_field: str | None = None
     status: str
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
     @field_validator("request_headers")
     @classmethod
-    def mask_header_values(cls, value: Optional[dict]) -> Optional[dict]:
+    def mask_header_values(cls, value: dict | None) -> dict | None:
         if not value:
             return value
         # Stored encrypted; the API only ever says that a value is set.
@@ -202,4 +201,4 @@ class TargetResponse(BaseModel):
 class TargetTestResult(BaseModel):
     success: bool
     message: str
-    output: Optional[str] = Field(None, description="Discovered URL, or the app's last console output on failure")
+    output: str | None = Field(None, description="Discovered URL, or the app's last console output on failure")

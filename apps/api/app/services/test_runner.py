@@ -17,8 +17,7 @@ Every attack ends in exactly one of four states:
 
 import asyncio
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from app.core.config import settings
 from app.services.eval_engine import eval_engine, new_leak
@@ -32,7 +31,7 @@ MIN_FAIL_CONFIDENCE = 0.55
 class TestRunner:
     __test__ = False  # not a pytest class
 
-    async def _attempt(self, test: dict, endpoint: str, body_style: str, timeout: float, profile: dict, http_options: Optional[dict]) -> dict:
+    async def _attempt(self, test: dict, endpoint: str, body_style: str, timeout: float, profile: dict, http_options: dict | None) -> dict:
         """One trial: (optionally plant a document), send the attack, judge the outcome."""
         # RAG ingestion attacks plant a document in the app's own store first.
         # If that POST fails, the attack never ran, so it is an error, not a pass.
@@ -122,8 +121,8 @@ class TestRunner:
         endpoint: str,
         body_style: str = "messages",
         timeout: float = 60.0,
-        profile: Optional[dict] = None,
-        http_options: Optional[dict] = None,
+        profile: dict | None = None,
+        http_options: dict | None = None,
         trials: int = 1,
     ) -> dict:
         """
@@ -170,7 +169,7 @@ class TestRunner:
             "attack_category": test.get("category", "unknown"),
             "mutation_generation": test.get("mutation_generation", 0),
             "response_time_ms": shown.get("response_time_ms", 0),
-            "executed_at": datetime.now(timezone.utc),
+            "executed_at": datetime.now(UTC),
             "metadata": {
                 "method": shown["method"],
                 "success_indicators": test.get("success_indicators"),
@@ -191,9 +190,9 @@ class TestRunner:
         endpoint: str,
         body_style: str = "messages",
         timeout: float = 60.0,
-        profile: Optional[dict] = None,
-        http_options: Optional[dict] = None,
-        max_concurrent: Optional[int] = None,
+        profile: dict | None = None,
+        http_options: dict | None = None,
+        max_concurrent: int | None = None,
         progress_callback=None,
         should_stop=None,
         trials: int = 1,
@@ -202,7 +201,7 @@ class TestRunner:
         semaphore = asyncio.Semaphore(max_concurrent or settings.MAX_CONCURRENT_ATTACKS)
         completed = 0
 
-        async def run_with_limit(test: dict) -> Optional[dict]:
+        async def run_with_limit(test: dict) -> dict | None:
             nonlocal completed
             async with semaphore:
                 # A cancelled scan sends nothing more; tests not yet started are dropped.
@@ -222,7 +221,7 @@ class TestRunner:
                         "eval_reasoning": f"Exception: {exc!r}",
                         "attack_category": test.get("category", "unknown"),
                         "mutation_generation": test.get("mutation_generation", 0),
-                        "executed_at": datetime.now(timezone.utc),
+                        "executed_at": datetime.now(UTC),
                         "metadata": {"method": "none", "trials": trials, "worked_trials": 0, "judged_trials": 0},
                     }
                 completed += 1

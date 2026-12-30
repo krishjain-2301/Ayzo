@@ -7,19 +7,19 @@ Endpoints to fetch generated vulnerability reports.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import get_current_user
+from app.attack_library.taxonomy import taxonomy_for
 from app.core.database import get_db
 from app.models.db.campaign import Campaign
-from app.models.db.test_result import TestResult
 from app.models.db.finding import Finding
+from app.models.db.test_result import TestResult
 from app.models.db.user import User
 from app.models.schemas.report import ReportResponse
-from app.attack_library.taxonomy import taxonomy_for
 from app.services.report_generator import report_generator
 
 router = APIRouter()

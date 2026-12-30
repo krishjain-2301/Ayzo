@@ -6,7 +6,7 @@ and the printable export render.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.attack_library.loader import get_available_categories
 from app.attack_library.taxonomy import taxonomy_for
@@ -63,7 +63,7 @@ class ReportGenerator:
             "category_scores": self._generate_category_scores(results, findings),
             "findings": self._format_findings(findings),
 
-            "generated_at": datetime.now(timezone.utc),
+            "generated_at": datetime.now(UTC),
             "campaign_started_at": campaign_data.get("started_at"),
             "campaign_completed_at": campaign_data.get("completed_at"),
         }

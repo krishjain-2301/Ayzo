@@ -16,8 +16,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
-from app.models.db.user import User
 from app.attack_library.loader import get_available_categories, load_all_payloads
+from app.models.db.user import User
 
 router = APIRouter()
 
@@ -100,7 +100,7 @@ def _read_custom() -> dict:
         try:
             loaded = yaml.safe_load(CUSTOM_YAML_PATH.read_text(encoding="utf-8"))
         except (OSError, yaml.YAMLError) as exc:
-            raise HTTPException(status_code=500, detail=f"Failed to read custom.yaml: {exc}")
+            raise HTTPException(status_code=500, detail=f"Failed to read custom.yaml: {exc}") from exc
         if isinstance(loaded, dict):
             data = loaded
     for key, value in _CUSTOM_DEFAULTS.items():
@@ -115,7 +115,7 @@ def _write_custom(data: dict) -> None:
         with open(CUSTOM_YAML_PATH, "w", encoding="utf-8") as f:
             yaml.dump(data, f, sort_keys=False, default_flow_style=False)
     except OSError as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to save custom.yaml: {exc}")
+        raise HTTPException(status_code=500, detail=f"Failed to save custom.yaml: {exc}") from exc
 
 
 @router.post("/payloads/custom")
@@ -137,7 +137,7 @@ async def create_custom_payload(
     try:
         re.compile(payload_in.success_indicators)
     except re.error:
-        raise HTTPException(status_code=400, detail="success_indicators is not a valid pattern")
+        raise HTTPException(status_code=400, detail="success_indicators is not a valid pattern") from None
 
     data["attacks"].append({
         "name": payload_in.name,

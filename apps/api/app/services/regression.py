@@ -11,7 +11,7 @@ have names that vary between runs, so they can show up as new; the report
 lists them separately from library attacks for that reason.
 """
 
-from typing import Iterable
+from collections.abc import Iterable
 
 
 def _key(row: dict) -> tuple[str, str]:

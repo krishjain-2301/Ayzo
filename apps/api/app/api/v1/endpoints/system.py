@@ -1,6 +1,5 @@
 """Running configuration, model choice, and a judge connectivity check."""
 
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -15,17 +14,17 @@ router = APIRouter()
 class ModelChoice(BaseModel):
     """Only the fields that are sent are changed."""
 
-    eval_model: Optional[str] = Field(None, max_length=200, description="Judge, e.g. ollama/gemma3:4b")
-    mutator_model: Optional[str] = Field(
+    eval_model: str | None = Field(None, max_length=200, description="Judge, e.g. ollama/gemma3:4b")
+    mutator_model: str | None = Field(
         None, max_length=200, description="Attacker / mutator. Empty string means the same as the judge"
     )
-    api_keys: Optional[dict[str, str]] = Field(
+    api_keys: dict[str, str] | None = Field(
         None, description="Provider id -> API key. An empty string removes that key"
     )
 
 
 class JudgeTest(BaseModel):
-    model: Optional[str] = Field(None, max_length=200, description="Model to test. Default: the current judge")
+    model: str | None = Field(None, max_length=200, description="Model to test. Default: the current judge")
 
 
 @router.get("/config")
@@ -65,7 +64,7 @@ async def choose_models(choice: ModelChoice):
 
 
 @router.post("/judge-test")
-async def test_judge(body: Optional[JudgeTest] = None):
+async def test_judge(body: JudgeTest | None = None):
     """Send one tiny request to a model and report whether it answered."""
     model = (body.model if body and body.model else None) or settings.DEFAULT_EVAL_MODEL
     missing = model_settings.missing_key_for(model)

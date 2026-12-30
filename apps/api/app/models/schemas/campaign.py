@@ -7,10 +7,9 @@ A campaign = "test this model with these attack categories"
 """
 
 from datetime import datetime
-from typing import Optional
-
 from uuid import UUID
-from pydantic import BaseModel, Field, field_validator
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CampaignCreate(BaseModel):
@@ -27,7 +26,7 @@ class CampaignCreate(BaseModel):
     }
     """
     name: str = Field(..., min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: str | None = None
     target_id: UUID = Field(..., description="UUID of the target model to test")
     attack_categories: list[str] = Field(
         ...,
@@ -56,11 +55,11 @@ class CampaignCreate(BaseModel):
         description="Rounds in which the attacker model reads the app's refusal and tries a new angle",
     )
     trials: int = Field(default=1, ge=1, le=5, description="How many times to send each attack")
-    max_payloads_per_category: Optional[int] = Field(
+    max_payloads_per_category: int | None = Field(
         default=None, ge=1, le=500,
         description="Cap attacks sent per category for this scan (default: the server setting)",
     )
-    seed: Optional[int] = Field(default=None, ge=0, le=2**31 - 1, description="Fix the random choices to repeat a scan")
+    seed: int | None = Field(default=None, ge=0, le=2**31 - 1, description="Fix the random choices to repeat a scan")
     mutations_per_prompt: int = Field(
         default=1,
         ge=1,
@@ -73,37 +72,36 @@ class CampaignResponse(BaseModel):
     """Campaign data returned by the API."""
     id: UUID
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     target_id: UUID
     status: str
     attack_categories: list[str]
     mutation_depth: int
     mutations_per_prompt: int
-    trials: Optional[int] = 1
-    max_payloads_per_category: Optional[int] = None
-    run_config: Optional[dict] = None
+    trials: int | None = 1
+    max_payloads_per_category: int | None = None
+    run_config: dict | None = None
 
     # Progress
     total_tests: int
     completed_tests: int
     passed_tests: int
     failed_tests: int
-    error_tests: Optional[int] = 0
-    inconclusive_tests: Optional[int] = 0
-    confirmed_tests: Optional[int] = None
-    review_tests: Optional[int] = None
+    error_tests: int | None = 0
+    inconclusive_tests: int | None = 0
+    confirmed_tests: int | None = None
+    review_tests: int | None = None
     progress_percent: float
 
     # Results
-    risk_score: Optional[float] = None
+    risk_score: float | None = None
 
     # Timestamps
     created_at: datetime
-    started_at: Optional[datetime] = None
-    completed_at: Optional[datetime] = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CampaignSummary(BaseModel):
@@ -116,9 +114,9 @@ class CampaignSummary(BaseModel):
     failed_tests: int
     error_tests: int = 0
     inconclusive_tests: int = 0
-    confirmed_tests: Optional[int] = None  # null on scans from before these were counted
-    review_tests: Optional[int] = None
-    status_detail: Optional[str] = None  # why a failed campaign failed
-    risk_score: Optional[float] = None
+    confirmed_tests: int | None = None  # null on scans from before these were counted
+    review_tests: int | None = None
+    status_detail: str | None = None  # why a failed campaign failed
+    risk_score: float | None = None
     progress_percent: float
     created_at: datetime
