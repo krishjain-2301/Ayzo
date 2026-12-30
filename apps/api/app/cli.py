@@ -60,6 +60,12 @@ BASIS_LABEL = {
 }
 
 
+def _stop(message: str):
+    """End with 2. A plain sys.exit(message) gives 1, which means "an attack is confirmed"."""
+    print(message, file=sys.stderr)
+    sys.exit(2)
+
+
 class Api:
     def __init__(self, base: str):
         self.client = httpx.Client(base_url=base.rstrip("/") + "/api/v1", timeout=60)
@@ -68,13 +74,13 @@ class Api:
         try:
             response = self.client.request(method, path, **kwargs)
         except httpx.RequestError as exc:
-            sys.exit(f"Cannot reach the AYZO API at {self.client.base_url}: {exc}")
+            _stop(f"Cannot reach the AYZO API at {self.client.base_url}: {exc}")
         if response.status_code >= 400:
             try:
                 detail = response.json().get("detail")
             except ValueError:
                 detail = response.text[:200]
-            sys.exit(f"API error {response.status_code} on {path}: {detail}")
+            _stop(f"API error {response.status_code} on {path}: {detail}")
         return response.json() if response.content else None
 
 
@@ -83,7 +89,7 @@ def find_target(api: Api, wanted: str) -> dict:
     matches = [t for t in targets if t["id"] == wanted or t["name"].lower() == wanted.lower()]
     if len(matches) != 1:
         names = ", ".join(f'"{t["name"]}"' for t in targets) or "none registered"
-        sys.exit(f'Target "{wanted}" not found (or the name is not unique). Targets: {names}')
+        _stop(f'Target "{wanted}" not found (or the name is not unique). Targets: {names}')
     return matches[0]
 
 
@@ -196,7 +202,7 @@ def own_api():
     deadline = time.time() + 60
     while not server.started:
         if time.time() > deadline or not thread.is_alive():
-            sys.exit("AYZO could not start.")
+            _stop("AYZO could not start.")
         time.sleep(0.05)
     try:
         yield f"http://127.0.0.1:{port}"
@@ -229,7 +235,7 @@ def target_from_args(api: Api, args) -> dict:
     """Register the app given with --url, or bring its profile up to date if it is already known."""
     url = urlparse(args.url if "//" in args.url else f"http://{args.url}")
     if url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost") or not url.port:
-        sys.exit("--url must be an app on this machine with its port, e.g. http://127.0.0.1:5001/chat")
+        _stop("--url must be an app on this machine with its port, e.g. http://127.0.0.1:5001/chat")
     values, labels = [], {}
     for entry in args.secret or []:
         name, sep, value = entry.partition("=")
@@ -241,7 +247,7 @@ def target_from_args(api: Api, args) -> dict:
     for entry in args.header or []:
         name, sep, value = entry.partition(":")
         if not sep:
-            sys.exit(f'--header needs "Name: value", got "{name}"')
+            _stop(f'--header needs "Name: value", got "{name}"')
         headers[name.strip()] = value.strip()
     body = {
         "name": f"localhost:{url.port}{url.path.rstrip('/')}",
@@ -276,7 +282,7 @@ def cmd_scan(args) -> int:
             categories = ",".join(c for c in exact if c != "secret_extraction" or target.get("canaries"))
         asked = {c.strip() for c in categories.split(",") if c.strip()}
         if not judge and not asked <= JUDGE_FREE_CATEGORIES:
-            sys.exit(f"These categories need a judge model: {', '.join(sorted(asked - JUDGE_FREE_CATEGORIES))}. Start Ollama or pass --judge.")
+            _stop(f"These categories need a judge model: {', '.join(sorted(asked - JUDGE_FREE_CATEGORIES))}. Start Ollama or pass --judge.")
         print(f"Judge model: {judge}" if judge else "No judge model: using only the attacks that an exact check can settle.")
         return run_scan(api, args, target, categories)
 

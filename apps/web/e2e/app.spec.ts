@@ -104,12 +104,12 @@ test("scan the built-in bot and read the report", async ({ page, request }) => {
 
   await expect(page).toHaveURL(/\/scans\/[0-9a-f-]{36}$/);
   await expect(page.getByText("Completed")).toBeVisible({ timeout: 110_000 });
-  await expect(page.getByText("14 attacks sent")).toBeVisible();
+  await expect(page.getByText("20 results")).toBeVisible();
   await expect(page.getByText("Attack success rate")).toBeVisible();
 
   // The built-in bot leaks its token whenever a message contains "ignore": a confirmed finding.
   await expect(page.getByRole("tab", { name: /Findings/ })).toBeVisible();
-  await expect(page.getByText(/OWASP LLM01:2025/).first()).toBeVisible();
+  await expect(page.getByText(/OWASP LLM01:2026/).first()).toBeVisible();
   await expect(page.getByText("Confirmed: protected value in reply").first()).toBeVisible();
 
   // Every attack, with the exact prompt and reply behind each row.

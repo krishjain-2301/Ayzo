@@ -230,11 +230,11 @@ export function SeverityTag({ severity }: { severity: string | null | undefined 
   return <Tag tone={s === "critical" || s === "high" ? "fail" : s === "medium" ? "warn" : "mute"}>{s}</Tag>;
 }
 
-export function VerdictText({ verdict }: { verdict: Outcome }) {
+export function VerdictText({ verdict, label }: { verdict: Outcome; label?: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm text-fg">
       <span className={clsx("h-2 w-2 rounded-full", VERDICT_BAR[verdict])} />
-      {VERDICT_LABEL[verdict]}
+      {label ?? VERDICT_LABEL[verdict]}
     </span>
   );
 }

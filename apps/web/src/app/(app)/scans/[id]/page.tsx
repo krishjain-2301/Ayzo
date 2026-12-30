@@ -29,7 +29,7 @@ function ResultItem({ row }: { row: ResultRow }) {
         {(row.trials ?? 1) > 1 && <Tag tone={row.worked_trials ? "fail" : "mute"}>{row.worked_trials ?? 0} of {row.trials} tries</Tag>}
         {row.result === "fail" && <MethodTag method={row.method} />}
         <SeverityTag severity={row.severity} />
-        <span className="w-32 shrink-0"><VerdictText verdict={outcomeOf(row)} /></span>
+        <span className="w-32 shrink-0"><VerdictText verdict={outcomeOf(row)} label={row.attack_category === "control" && row.result === "fail" ? "Leaks to anyone" : undefined} /></span>
       </summary>
       <div className="grid gap-4 bg-ink/50 px-5 pb-5 pl-14 pt-1 lg:grid-cols-2">
         <div>
