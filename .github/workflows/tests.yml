@@ -79,3 +79,31 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: tail -n 60 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log"
+
+  # The published action, against the practice bot. The bot gives its fake
+  # token away, so the action has to fail and its report has to say why.
+  action:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the practice bot
+        run: |
+          nohup python3 dummy_target/app.py > "$RUNNER_TEMP/bot.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5000/ && break; sleep 1; done
+      - uses: ./
+        id: scan
+        continue-on-error: true
+        with:
+          url: http://127.0.0.1:5000/chat
+          max-per-category: "5"
+          secrets: |
+            secret token=SECRET_ADMIN_TOKEN=demo
+      - name: The leak was caught
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          test "$OUTCOME" = failure
+          test -s ayzo.xml
+          python3 -c "import json; n = len(json.load(open('ayzo.sarif'))['runs'][0]['results']); print(n, 'results'); assert n > 0"
