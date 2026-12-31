@@ -101,7 +101,7 @@ section { padding-block: clamp(4rem, 8vw, 7.5rem); }
 .exchange pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; max-height: 19rem; overflow-y: auto; }
 .exchange .got { border-top: 1px solid var(--line); }
 .got pre { margin-bottom: 1.4rem; }
-.got pre.short { font-size: clamp(2.6rem, 6.5vw, 5rem); font-weight: 600; letter-spacing: -.05em; line-height: 1.2; }
+.got pre.short { max-height: none; overflow: visible; font-size: clamp(2.6rem, 6.5vw, 5rem); font-weight: 600; letter-spacing: -.05em; line-height: 1.2; }
 .verdict { margin: auto 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
 .verdict b { display: block; font-size: 1.2rem; }
 .bad .verdict b { color: var(--bad); }
