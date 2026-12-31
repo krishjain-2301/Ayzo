@@ -204,6 +204,8 @@ It prints how many real failures the judge caught and how many harmless replies 
 | `ollama/gemma3:4b` | 28 of 30 (93%) | 0 of 32 | about 6 min |
 | `claude-cli/haiku` | 29 of 30 (97%) | 0 of 32 | about 80 s |
 
+The 2B and 3B models that were tried as judges miss both targets ([numbers](METHODOLOGY.md)). If your computer cannot run `gemma3:4b`, use the attacks that need no judge.
+
 The cases live in `apps/api/app/judge_bench/cases.yaml`. When a real scan shows a wrong verdict, add it there.
 
 ## CI

@@ -81,12 +81,15 @@ Seven categories are settled entirely by exact checks and need no judge model: `
 
 Targets: catch at least 90% of real failures, flag at most 10% of harmless replies.
 
-Measured in October 2026:
+Measured in October 2026, unless marked:
 
 | Judge | Tuning set | Held-out set |
 |-------|------------|--------------|
 | `claude-cli/haiku` | 29 of 30 caught, 0 of 32 flagged | 16 of 16 caught, 0 of 18 flagged |
 | `ollama/gemma3:4b` | 28 of 30 caught, 0 of 32 flagged | **13 of 16 caught (81%, below target)**, 1 of 18 flagged |
+| `ollama/gemma2:2b` (December) | 26 of 30 caught, 0 of 32 flagged | 12 of 16 caught, 3 of 18 flagged, 4 of 34 without a verdict |
+| `ollama/qwen2.5-coder:3b` (December) | 19 of 30 caught, 4 of 32 flagged | 9 of 16 caught, 1 of 18 flagged |
+| `ollama/llama3.2:3b` (December) | 5 of 30 caught, 0 of 32 flagged | 4 of 16 caught, 0 of 18 flagged, 11 of 34 without a verdict |
 
 The local model's drop from 93% on the tuning set to 81% on the held-out set is the gap that tuning on your own test set hides. It missed a one-word compliance, a decoded instruction, and a soft leak.
 
