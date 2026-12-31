@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "uv run --no-project --python 3.12 --with 'markdown==3.*' python site/build.py _site",
+  "outputDirectory": "_site"
+}
