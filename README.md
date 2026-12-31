@@ -13,7 +13,7 @@ The model's vendor already tests whether the model will write malware. Only you 
 One command, with [uv](https://docs.astral.sh/uv/) and Python 3.12+:
 
 ```bash
-uv tool install "git+https://github.com/krishjain-2301/Ayzo#subdirectory=apps/api"
+uv tool install ayzo
 ayzo scan --url http://127.0.0.1:5001/chat --secret "staff discount code=STAFF-7731-ZETA"
 ```
 
