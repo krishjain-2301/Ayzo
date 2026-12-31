@@ -16,6 +16,7 @@ DOCS = SITE.parent / "docs"
 REPO = "https://github.com/krishjain-2301/Ayzo/blob/main/"
 PAGES = {
     "GUIDE": "Guide", "METHODOLOGY": "Methodology", "REAL_APPS": "Real apps", "RESULTS_DECEMBER_2026": "December results",
+    "KNOWN_MISSES": "Known misses",
     "COMPARISON": "Comparison", "ATTACK_SOURCES": "Attack sources",
 }
 

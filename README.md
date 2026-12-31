@@ -4,6 +4,10 @@
 
 The model's vendor already tests whether the model will write malware. Only you can test whether *your app* gives away its discount code, obeys an instruction hidden in a customer's email, or calls a tool it should not.
 
+[Website](https://krishjain-2301.github.io/Ayzo/) · [Click through a real scan](https://krishjain-2301.github.io/Ayzo/demo.html) · [Guide](docs/GUIDE.md)
+
+![Describing a chatbot, scanning it, and opening an attack that was proven to work](site/demo.gif)
+
 ## Try it
 
 One command, with [uv](https://docs.astral.sh/uv/) and Python 3.12+:
@@ -73,6 +77,7 @@ It uses no judge model by default, so it needs no API key and fails only on what
 | [Methodology](docs/METHODOLOGY.md) | How verdicts and the score are made, and where they can be wrong |
 | [Real apps](docs/REAL_APPS.md) | Scans of apps we did not write, misses included |
 | [December results](docs/RESULTS_DECEMBER_2026.md) | The same apps again, with the new scoring and attacks |
+| [Known misses](docs/KNOWN_MISSES.md) | What AYZO misses or gets wrong today |
 | [Comparison](docs/COMPARISON.md) | AYZO next to garak and promptfoo |
 | [Attack sources](docs/ATTACK_SOURCES.md) | Where the attacks come from, and their licences |
 
