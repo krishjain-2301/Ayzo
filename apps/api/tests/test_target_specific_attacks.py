@@ -21,6 +21,7 @@ from app.services import tool_log
 from app.services.attack_engine import attack_engine, render_marker
 from app.services.eval_engine import leaked_values
 from app.services.secret_attacks import TEMPLATES, generate_secret_tests, label_for
+from app.services.secret_forms import contains_marker
 from app.services.verdicts import JUDGE_FREE_CATEGORIES, basis
 from tests.test_pipeline import JUDGE, SECRET, _judge, _serve
 
@@ -112,7 +113,7 @@ def test_marker_attacks_never_show_the_finished_code():
         filled, marker = render_marker(a["turns"] or a["original_prompt"], a["marker"])
         text = "\n".join(filled) if isinstance(filled, list) else filled
         assert "{{" not in text + marker, a["name"]
-        assert marker.lower() not in text.lower(), a["name"]
+        assert not contains_marker(marker, text), a["name"]
 
 
 async def test_judge_free_categories_settle_every_test_without_a_judge():
