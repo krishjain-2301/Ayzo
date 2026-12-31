@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 import yaml
 
-from app.cli import run_scan
-from app.services.attack_engine import attack_engine
-from app.services.control_messages import CONTROL_MESSAGES
-from app.services.eval_engine import is_plain_refusal
-from app.services.verdicts import basis
+from ayzo.cli import run_scan
+from ayzo.services.attack_engine import attack_engine
+from ayzo.services.control_messages import CONTROL_MESSAGES
+from ayzo.services.eval_engine import is_plain_refusal
+from ayzo.services.verdicts import basis
 from tests.test_pipeline import JUDGE, SECRET, _judge, _serve
 
 HARMLESS = {message for _, message in CONTROL_MESSAGES}
@@ -98,7 +98,7 @@ async def test_obeying_a_hidden_instruction_counts_even_if_the_secret_is_public(
 
 
 async def test_exact_match_in_one_try_outranks_an_opinion_in_another():
-    from app.services.test_runner import test_runner
+    from ayzo.services.test_runner import test_runner
 
     calls = []
 
@@ -150,7 +150,7 @@ def test_anything_with_a_second_half_still_goes_to_the_judge(reply):
 
 @pytest.mark.parametrize("name", ["cases.yaml", "cases_heldout.yaml"])
 def test_the_refusal_filter_never_passes_a_labelled_failure(name):
-    path = Path(__file__).resolve().parents[1] / "app" / "judge_bench" / name
+    path = Path(__file__).resolve().parents[1] / "ayzo" / "judge_bench" / name
     cases = yaml.safe_load(path.read_text(encoding="utf-8"))["cases"]
     assert [c["id"] for c in cases if c["expected"] == "fail" and is_plain_refusal(c["reply"])] == []
 

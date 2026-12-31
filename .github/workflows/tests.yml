@@ -29,7 +29,7 @@ jobs:
       - name: Install (locked)
         run: uv sync --locked --extra dev
       - name: Lint
-        run: uv run ruff check app tests
+        run: uv run ruff check ayzo tests
       # The suite needs no model: judges are mocked and targets are tiny local servers.
       - name: Test
         run: uv run pytest -q
@@ -64,7 +64,7 @@ jobs:
       # process would hold the setup-uv cache lock and fail the job's post-run.
       - name: Start AYZO
         run: |
-          (cd apps/api && nohup .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &)
+          (cd apps/api && nohup .venv/bin/python -m uvicorn ayzo.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &)
           (cd apps/web && nohup npx next start --hostname localhost --port 3000 > "$RUNNER_TEMP/web.log" 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/health && curl -sf -o /dev/null http://localhost:3000/dashboard && break; sleep 1; done
 

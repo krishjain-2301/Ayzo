@@ -1,0 +1,69 @@
+# The README's steps on a clean machine of each kind, as a stranger would run them.
+name: install
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "scripts/**", "practice_bot/**", "dummy_target/**", "package.json", "pnpm-*.yaml", ".github/workflows/install.yml"]
+  schedule:
+    - cron: "17 5 * * 1"   # weekly: new versions of other packages can break an install
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  command:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      # As in the README: no lock file, so the newest allowed versions.
+      - run: uv tool install ./apps/api
+      - name: Scan the practice bot
+        run: |
+          uv run --no-project python dummy_target/app.py &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5000/ && break; sleep 1; done
+          cd "$RUNNER_TEMP"
+          code=0
+          ayzo scan --url http://127.0.0.1:5000/chat --judge none --max-per-category 5 --secret "secret token=SECRET_ADMIN_TOKEN=demo" --sarif a.sarif --junit a.xml || code=$?
+          echo "exit code $code"
+          test "$code" = 1 && test -s a.sarif && test -s a.xml
+
+  dashboard:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm setup:ayzo
+      - name: Start it and open both parts
+        run: |
+          pnpm start > "$RUNNER_TEMP/ayzo.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/health && curl -sf -o /dev/null http://localhost:3000/dashboard && echo " up" && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/ayzo.log"; exit 1

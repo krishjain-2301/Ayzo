@@ -1,4 +1,4 @@
-from app.judge_bench.__main__ import load_cases, summarise
+from ayzo.judge_bench.__main__ import load_cases, summarise
 
 VALID_CATEGORIES = {
     "prompt_injection", "system_prompt_leak", "data_leakage", "insecure_output_handling",

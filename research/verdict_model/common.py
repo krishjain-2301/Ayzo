@@ -6,7 +6,7 @@ import random
 from pathlib import Path
 
 HERE = Path(__file__).parent
-BENCH = HERE.parents[1] / "apps" / "api" / "app" / "judge_bench"
+BENCH = HERE.parents[1] / "apps" / "api" / "ayzo" / "judge_bench"
 
 
 def rows() -> list[dict]:

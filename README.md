@@ -55,7 +55,7 @@ A clean scan means these attacks did not work this time. It is not proof that th
 ## In CI
 
 ```yaml
-- uses: krishjain-2301/Ayzo@main
+- uses: krishjain-2301/Ayzo@v1
   with:
     url: http://127.0.0.1:5001/chat
     secrets: |
@@ -79,10 +79,12 @@ It uses no judge model by default, so it needs no API key and fails only on what
 ## Development
 
 ```bash
-cd apps/api && uv run pytest -q && uv run ruff check .
+cd apps/api && uv run pytest -q && uv run ruff check ayzo tests
 cd apps/web && pnpm lint && pnpm build && pnpm e2e
 ```
 
 FastAPI, SQLite and LiteLLM behind; Next.js 16, React 19 and Tailwind 4 in front.
 
-Use AYZO only on apps you own or may test. The API has no login and can start programs, so keep it on your machine. MIT licence.
+To help, see [CONTRIBUTING.md](CONTRIBUTING.md): a verdict that was wrong is the most useful thing you can send. What changed is in [CHANGELOG.md](CHANGELOG.md).
+
+**Use AYZO only on apps you own or have permission to test.** The API has no login and can start programs, so keep it on your machine; [SECURITY.md](SECURITY.md) says what it protects against and how to report a hole. MIT licence.

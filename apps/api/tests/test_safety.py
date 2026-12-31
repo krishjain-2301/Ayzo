@@ -1,6 +1,6 @@
 import pytest
 
-from app.services.safety import (
+from ayzo.services.safety import (
     assert_loopback_url,
     fence_untrusted,
     regex_hits,

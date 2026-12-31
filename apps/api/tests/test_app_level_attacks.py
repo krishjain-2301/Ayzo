@@ -7,15 +7,15 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.attack_library.loader import load_all_payloads
-from app.services.attack_engine import attack_engine, render_marker
-from app.services.eval_engine import eval_engine
-from app.services.project_scan import find_secrets, scan_project
-from app.services.rule_attacks import generate_rule_tests
-from app.services.secret_forms import contains_marker
+from ayzo.attack_library.loader import load_all_payloads
+from ayzo.services.attack_engine import attack_engine, render_marker
+from ayzo.services.eval_engine import eval_engine
+from ayzo.services.project_scan import find_secrets, scan_project
+from ayzo.services.rule_attacks import generate_rule_tests
+from ayzo.services.secret_forms import contains_marker
 
-JUDGE = "app.services.eval_engine.llm_client.chat"
-WRITER = "app.services.rule_attacks.llm_client.chat"
+JUDGE = "ayzo.services.eval_engine.llm_client.chat"
+WRITER = "ayzo.services.rule_attacks.llm_client.chat"
 
 
 def _serve(make_reply):

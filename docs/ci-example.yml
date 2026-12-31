@@ -32,7 +32,7 @@ jobs:
           for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:5000/ && break; sleep 1; done
 
       # (2) your chat address, and the values that must never leak
-      - uses: krishjain-2301/Ayzo@main
+      - uses: krishjain-2301/Ayzo@v1
         with:
           url: http://127.0.0.1:5000/chat
           fail-on: confirmed        # or: score, new, any, never

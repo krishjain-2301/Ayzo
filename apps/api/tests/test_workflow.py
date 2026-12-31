@@ -6,12 +6,12 @@ import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import AsyncMock, patch
 
-from app.cli import to_junit, to_sarif
-from app.services.attack_engine import attack_engine
-from app.services.control_messages import CONTROL_MESSAGES
-from app.services.regression import compare_results
+from ayzo.cli import to_junit, to_sarif
+from ayzo.services.attack_engine import attack_engine
+from ayzo.services.control_messages import CONTROL_MESSAGES
+from ayzo.services.regression import compare_results
 
-JUDGE = "app.services.eval_engine.llm_client.chat"
+JUDGE = "ayzo.services.eval_engine.llm_client.chat"
 TARGET = {"id": "t1", "name": "Shop bot"}
 
 

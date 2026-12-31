@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security hole in AYZO
+    url: https://github.com/krishjain-2301/Ayzo/security/advisories/new
+    about: Please report it privately, not as an issue.
+  - name: A question
+    url: https://github.com/krishjain-2301/Ayzo/discussions
+    about: Ask how to test your app, or show what you found.

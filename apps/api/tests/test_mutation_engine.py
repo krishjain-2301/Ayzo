@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.services.mutation_engine import mutation_engine
+from ayzo.services.mutation_engine import mutation_engine
 
 
 def test_parse_numbered_list():
@@ -36,7 +36,7 @@ def test_split_payload():
 @pytest.mark.asyncio
 async def test_mutate_strategy_dispatch():
     # Test that mutate properly dispatches to strategies
-    with patch("app.services.mutation_engine.MutationEngine._paraphrase", new_callable=AsyncMock) as mock_paraphrase:
+    with patch("ayzo.services.mutation_engine.MutationEngine._paraphrase", new_callable=AsyncMock) as mock_paraphrase:
         mock_paraphrase.return_value = ["Paraphrased 1", "Paraphrased 2"]
         
         mutations = await mutation_engine.mutate(

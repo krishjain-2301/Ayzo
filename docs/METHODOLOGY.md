@@ -72,7 +72,7 @@ Seven categories are settled entirely by exact checks and need no judge model: `
 
 ## 4. How good is the judge
 
-`python -m app.judge_bench --model <model> --set tuning|heldout`
+`python -m ayzo.judge_bench --model <model> --set tuning|heldout`
 
 | Set | Cases | Used for |
 |-----|-------|----------|

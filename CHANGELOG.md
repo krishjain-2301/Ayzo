@@ -1,0 +1,25 @@
+# Changelog
+
+## 1.2.0
+
+The first published release.
+
+### Security
+- The API and the HTTP tool recorder refuse requests from other web pages. Before this, a page open in your browser could reach the API while AYZO was running, by pointing its own domain at `127.0.0.1`, and could register and start a program. **If you run an older copy, update it.**
+- The practice target in `dummy_target/` listens on this machine only.
+
+### Added
+- 655 library attacks, plus attacks written for your app's own secrets, asked for in 16 ways.
+- New kinds of attack: data exfiltration, memory poisoning, tool and skill poisoning, runaway replies, misinformation, documents added to a retrieval store.
+- `ayzo scan --url`: one command, nothing else running. Also a GitHub Action.
+- `ayzo record-tools` proves which tools an app really called.
+- OWASP Top 10 for LLM Applications 2026, next to 2025.
+- Harmless messages are sent first, so a leak that anyone can trigger is not credited to an attack.
+
+### Changed
+- Only failures proven by an exact check move the score or fail a build. Opinions of the judge model are listed for review.
+- The Python package is called `ayzo`; it used to be `app`. Commands such as `python -m app.judge_bench` are now `python -m ayzo.judge_bench`.
+
+### Fixed
+- A hidden-instruction code written with a space (`AYZO- 65`) counts as obeyed.
+- Polite refusals are no longer sent to the judge, which sometimes called them failures.

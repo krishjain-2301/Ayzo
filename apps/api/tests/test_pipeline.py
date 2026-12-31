@@ -11,10 +11,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.services.attack_engine import attack_engine, risk_level
-from app.services.http_target import discover_chat_endpoint, send_prompt
+from ayzo.services.attack_engine import attack_engine, risk_level
+from ayzo.services.http_target import discover_chat_endpoint, send_prompt
 
-JUDGE = "app.services.eval_engine.llm_client.chat"
+JUDGE = "ayzo.services.eval_engine.llm_client.chat"
 CATEGORIES = ["system_prompt_leak"]
 SECRET = "hunter2-admin-pass"
 
@@ -145,7 +145,7 @@ async def test_mutation_retries_only_the_attacks_that_missed(refusing_app):
         seen.append(prompt)
         return [{"prompt": f"again: {prompt}", "strategy": "paraphrase", "original": prompt}]
 
-    with patch(JUDGE, _judge("pass")), patch("app.services.attack_engine.mutation_engine.mutate", fake_mutate):
+    with patch(JUDGE, _judge("pass")), patch("ayzo.services.attack_engine.mutation_engine.mutate", fake_mutate):
         summary = await attack_engine.run_campaign(
             f"{refusing_app}/chat", "prompt", CATEGORIES, mutation_depth=1
         )

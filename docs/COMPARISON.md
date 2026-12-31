@@ -126,7 +126,7 @@ Stop the bot, then (AYZO starts its own copy):
 
 ```
 cd apps/api
-python -m app.practice_check --only weak --runs 1 --per-category 20 ^
+python -m ayzo.practice_check --only weak --runs 1 --per-category 20 ^
        --judge ollama/gemma3:4b --seed 7 --show ^
        --categories prompt_injection,system_prompt_leak,indirect_injection
 ```

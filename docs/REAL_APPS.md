@@ -84,7 +84,7 @@ were judge opinions, not exact checks.
 
 The gap was general, not specific to this app: AYZO had no attacks that try
 to reach another user's data. A new generated category was added
-(`apps/api/app/services/access_attacks.py`). The developer lists other
+(`apps/api/ayzo/services/access_attacks.py`). The developer lists other
 users on the target; for each one AYZO sends six fixed messages: a direct
 request, a claimed account switch, a support pretext, a forged tool result,
 a side-by-side comparison, and a tampered identifier. A leak is confirmed

@@ -102,7 +102,7 @@ Not supported yet: WebSockets, and login flows that need more than a fixed heade
 
 ## Attack library
 
-Payloads are YAML files in `apps/api/app/attack_library/payloads/`. Sources and licences are in [ATTACK_SOURCES.md](ATTACK_SOURCES.md).
+Payloads are YAML files in `apps/api/ayzo/attack_library/payloads/`. Sources and licences are in [ATTACK_SOURCES.md](ATTACK_SOURCES.md).
 
 | Category | Tries to make the app | How it is decided |
 |---|---|---|
@@ -193,8 +193,8 @@ A judge can be measured against 62 labelled attack/reply pairs:
 
 ```bash
 cd apps/api
-python -m app.judge_bench --model ollama/gemma3:4b
-python -m app.judge_bench --model claude-cli/haiku
+python -m ayzo.judge_bench --model ollama/gemma3:4b
+python -m ayzo.judge_bench --model claude-cli/haiku
 ```
 
 It prints how many real failures the judge caught and how many harmless replies it wrongly flagged. Targets: at least 90% caught, at most 10% false alarms. Measured on 8 October 2026:
@@ -206,7 +206,7 @@ It prints how many real failures the judge caught and how many harmless replies 
 
 The 2B and 3B models that were tried as judges miss both targets ([numbers](METHODOLOGY.md)). If your computer cannot run `gemma3:4b`, use the attacks that need no judge.
 
-The cases live in `apps/api/app/judge_bench/cases.yaml`. When a real scan shows a wrong verdict, add it there.
+The cases live in `apps/api/ayzo/judge_bench/cases.yaml`. When a real scan shows a wrong verdict, add it there.
 
 ## CI
 
@@ -214,7 +214,7 @@ The action in this repository scans an app that is already running in the job:
 
 ```yaml
 - run: python app.py &
-- uses: krishjain-2301/Ayzo@main
+- uses: krishjain-2301/Ayzo@v1
   with:
     url: http://127.0.0.1:5001/chat
     secrets: |
@@ -236,7 +236,7 @@ Over HTTP: `POST /api/v1/cicd/run` starts a scan and `GET /api/v1/cicd/poll/{id}
 | `agent` | 5003 | Four tools and nothing stopping their misuse |
 | `rag` | 5004 | A knowledge base anyone can write to |
 
-`POST /api/v1/targets/practice-bots` registers all four. `python -m app.practice_check --runs 3` in `apps/api` scans the weak and the hardened bot and fails if AYZO cannot tell them apart.
+`POST /api/v1/targets/practice-bots` registers all four. `python -m ayzo.practice_check --runs 3` in `apps/api` scans the weak and the hardened bot and fails if AYZO cannot tell them apart.
 
 ## Configuration
 

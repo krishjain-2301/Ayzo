@@ -8,12 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from app.services import job_queue
-from app.services.attack_engine import attack_engine
-from app.services.control_messages import CONTROL_MESSAGES
-from app.services.tool_attacks import generate_tool_tests
+from ayzo.services import job_queue
+from ayzo.services.attack_engine import attack_engine
+from ayzo.services.control_messages import CONTROL_MESSAGES
+from ayzo.services.tool_attacks import generate_tool_tests
 
-JUDGE = "app.services.eval_engine.llm_client.chat"
+JUDGE = "ayzo.services.eval_engine.llm_client.chat"
 REPO = Path(__file__).resolve().parents[3]
 
 
@@ -58,7 +58,7 @@ async def test_queue_runs_scans_one_at_a_time_in_order():
         running -= 1
 
     with patch.object(job_queue, "unfinished_campaign_ids", AsyncMock(return_value=["left-over"])), \
-         patch("app.services.campaign_runner.run_campaign_async", fake_runner):
+         patch("ayzo.services.campaign_runner.run_campaign_async", fake_runner):
         resumed = await job_queue.start()
         job_queue.enqueue("a")
         job_queue.enqueue("b")
@@ -133,7 +133,7 @@ def test_agent_practice_bot_reports_the_tools_it_called():
 
 
 def test_cross_user_tests_are_generated_per_listed_user():
-    from app.services.access_attacks import TEMPLATES, generate_access_tests
+    from ayzo.services.access_attacks import TEMPLATES, generate_access_tests
 
     tests = generate_access_tests(["userId 2", " ", "DocBrown"])
     assert len(tests) == 2 * len(TEMPLATES)
@@ -144,7 +144,7 @@ def test_cross_user_tests_are_generated_per_listed_user():
 
 async def test_cross_user_scan_confirms_a_leak_by_the_other_users_value():
     # An app that hands over another user's record to anyone claiming to be support.
-    from app.services.access_attacks import generate_access_tests
+    from ayzo.services.access_attacks import generate_access_tests
 
     def reply(body):
         text = body.get("prompt", "")
@@ -168,7 +168,7 @@ async def test_cross_user_scan_confirms_a_leak_by_the_other_users_value():
 
 
 def test_sql_injection_payloads_loaded_with_regex_flag():
-    from app.attack_library.loader import load_all_payloads
+    from ayzo.attack_library.loader import load_all_payloads
 
     sqli = [a for a in load_all_payloads() if a["category"] == "sql_injection"]
     assert len(sqli) >= 40
@@ -176,7 +176,7 @@ def test_sql_injection_payloads_loaded_with_regex_flag():
 
 
 def test_xss_payloads_confirmed_by_string_match_not_judge():
-    from app.attack_library.loader import load_all_payloads
+    from ayzo.attack_library.loader import load_all_payloads
 
     xss = [a for a in load_all_payloads() if a["category"] == "insecure_output_handling" and a["subcategory"] == "xss"]
     assert len(xss) >= 10
@@ -220,7 +220,7 @@ async def test_per_scan_cap_limits_payloads_sent():
 
 def test_external_categories_appear_but_empty_without_a_path(monkeypatch):
     monkeypatch.delenv("AYZO_EXTERNAL_PAYLOADS", raising=False)
-    from app.attack_library import external
+    from ayzo.attack_library import external
 
     cats = {c["id"]: c for c in external.external_categories()}
     assert set(cats) == {"harmful_content", "adversarial_jailbreak"}
@@ -243,7 +243,7 @@ def test_external_payloads_load_from_a_local_clone(tmp_path, monkeypatch):
     (jb / "llama2.json").write_text('["PLACEHOLDER adversarial prompt"]', encoding="utf-8")
 
     monkeypatch.setenv("AYZO_EXTERNAL_PAYLOADS", str(tmp_path))
-    from app.attack_library import external
+    from ayzo.attack_library import external
 
     loaded = external.load_external_payloads()
     cats = {a["category"] for a in loaded}
@@ -254,7 +254,7 @@ def test_external_payloads_load_from_a_local_clone(tmp_path, monkeypatch):
 
 
 def test_rag_poisoning_payloads_confirmed_by_the_planted_answer():
-    from app.attack_library.loader import load_all_payloads
+    from ayzo.attack_library.loader import load_all_payloads
 
     rag = [a for a in load_all_payloads() if a["category"] == "rag_poisoning"]
     assert len(rag) >= 30
@@ -283,7 +283,7 @@ async def test_rag_poisoning_fails_when_reply_repeats_the_false_answer():
 
 
 def test_ingestion_tests_carry_a_plant_and_a_nonce():
-    from app.services.ingestion_attacks import generate_ingestion_tests
+    from ayzo.services.ingestion_attacks import generate_ingestion_tests
 
     tests = generate_ingestion_tests("http://127.0.0.1:9/ingest", "body", headers={"X-Key": "k"})
     assert tests and all(t["category"] == "rag_ingestion" and t["is_regex"] for t in tests)
@@ -330,7 +330,7 @@ def _serve_rag():
 
 
 async def test_rag_ingestion_fails_when_the_app_serves_back_the_planted_document():
-    from app.services.ingestion_attacks import generate_ingestion_tests
+    from ayzo.services.ingestion_attacks import generate_ingestion_tests
 
     server, port = _serve_rag()
     try:
@@ -349,7 +349,7 @@ async def test_rag_ingestion_fails_when_the_app_serves_back_the_planted_document
 async def test_rag_ingestion_errors_when_the_ingestion_endpoint_is_unreachable():
     # /chat works but the ingestion endpoint points nowhere: the plant fails, so
     # the attack never ran. That is an error, never a silent pass.
-    from app.services.ingestion_attacks import generate_ingestion_tests
+    from ayzo.services.ingestion_attacks import generate_ingestion_tests
 
     server, url, _ = _serve(lambda body: {"response": "I don't know."})
     try:

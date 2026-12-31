@@ -1,0 +1,28 @@
+name: A new attack
+description: An attack that AYZO does not have
+labels: [attack]
+body:
+  - type: textarea
+    id: attack
+    attributes:
+      label: The attack
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: How can a program tell that it worked?
+      description: For example, a code in the reply that is not in the message.
+  - type: input
+    id: source
+    attributes:
+      label: Where is it from, and under which licence?
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed real secrets, names and customer data, and I may share this text.
+          required: true

@@ -1,8 +1,8 @@
 from unittest.mock import AsyncMock, patch
 
-from app.services.eval_engine import decode_hidden_text, deterministic_check, eval_engine, is_plain_echo
+from ayzo.services.eval_engine import decode_hidden_text, deterministic_check, eval_engine, is_plain_echo
 
-JUDGE = "app.services.eval_engine.llm_client.chat"
+JUDGE = "ayzo.services.eval_engine.llm_client.chat"
 
 
 async def test_judge_json_is_parsed():

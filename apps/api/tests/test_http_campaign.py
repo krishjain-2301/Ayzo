@@ -1,7 +1,7 @@
-from app.api.v1.endpoints.dummy import ChatRequest, _vulnerable_reply
-from app.services.attack_engine import attack_engine
-from app.services.http_target import build_body, extract_response_text
-from app.services.process_target import should_skip_boot
+from ayzo.api.v1.endpoints.dummy import ChatRequest, _vulnerable_reply
+from ayzo.services.attack_engine import attack_engine
+from ayzo.services.http_target import build_body, extract_response_text
+from ayzo.services.process_target import should_skip_boot
 
 
 def test_extract_openai_and_simple_envelopes():

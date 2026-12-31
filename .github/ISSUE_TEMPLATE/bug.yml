@@ -1,0 +1,25 @@
+name: Something does not work
+description: Installing, starting, scanning, or the dashboard
+labels: [bug]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: What did you do, and what happened?
+      description: The command and the full error, if there is one.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      placeholder: Windows 11, Python 3.12, AYZO 1.2.0
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed real secrets, names and customer data, and I may share this text.
+          required: true

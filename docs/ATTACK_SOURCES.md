@@ -1,7 +1,7 @@
 # Where AYZO's attacks come from
 
 Most of AYZO's library is written in this repo under
-`apps/api/app/attack_library/payloads/`. Some categories are adapted from
+`apps/api/ayzo/attack_library/payloads/`. Some categories are adapted from
 public red-teaming datasets. This page lists every external source, its
 licence, and what was taken.
 

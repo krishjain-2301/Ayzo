@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from app.core.config import settings
-from app.services import model_settings as ms
+from ayzo.core.config import settings
+from ayzo.services import model_settings as ms
 
 
 @pytest.fixture

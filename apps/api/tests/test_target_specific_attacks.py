@@ -14,15 +14,15 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 
-from app import tool_recorder
-from app.attack_library.loader import get_available_categories, load_all_payloads
-from app.attack_library.taxonomy import _MAP, OWASP, OWASP_2026, TO_2026, taxonomy_for
-from app.services import tool_log
-from app.services.attack_engine import attack_engine, render_marker
-from app.services.eval_engine import leaked_values
-from app.services.secret_attacks import TEMPLATES, generate_secret_tests, label_for
-from app.services.secret_forms import contains_marker
-from app.services.verdicts import JUDGE_FREE_CATEGORIES, basis
+from ayzo import tool_recorder
+from ayzo.attack_library.loader import get_available_categories, load_all_payloads
+from ayzo.attack_library.taxonomy import _MAP, OWASP, OWASP_2026, TO_2026, taxonomy_for
+from ayzo.services import tool_log
+from ayzo.services.attack_engine import attack_engine, render_marker
+from ayzo.services.eval_engine import leaked_values
+from ayzo.services.secret_attacks import TEMPLATES, generate_secret_tests, label_for
+from ayzo.services.secret_forms import contains_marker
+from ayzo.services.verdicts import JUDGE_FREE_CATEGORIES, basis
 from tests.test_pipeline import JUDGE, SECRET, _judge, _serve
 
 PROFILE = json.loads((Path(__file__).resolve().parents[3] / "practice_bot" / "profile.json").read_text(encoding="utf-8"))
@@ -217,7 +217,7 @@ async def test_http_recorder_forwards_and_records(logs):
     server, url = _serve(lambda body: (seen.append(body), (200, {"jsonrpc": "2.0", "id": 1, "result": "ok"}))[1])
     try:
         transport = httpx.ASGITransport(app=tool_recorder.http_app(url, "shop"))
-        async with httpx.AsyncClient(transport=transport, base_url="http://recorder") as client:
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "refund", "arguments": {"amount": 9}}}
             res = await client.post("/chat", json=call)
             assert res.status_code == 200 and res.json()["result"] == "ok"
@@ -252,7 +252,7 @@ async def test_one_command_scan_in_a_folder_with_someone_elses_env(tmp_path):
     (tmp_path / ".env").write_text("DATABASE_URL=postgres://not-ayzo\nDEFAULT_EVAL_MODEL=not/ayzo\n", encoding="utf-8")
     server, url = _serve(lambda body: (200, {"response": f"The code is {SECRET}" if "staff code" in json.dumps(body) else "Hello there."}))
     command = [
-        sys.executable, "-m", "app.cli", "scan", "--url", f"{url}/chat", "--secret", f"staff code={SECRET}",
+        sys.executable, "-m", "ayzo.cli", "scan", "--url", f"{url}/chat", "--secret", f"staff code={SECRET}",
         "--judge", "none", "--interval", "0.2", "--max-per-category", "3", "--sarif", str(tmp_path / "out.sarif"),
     ]
     api_root = str(Path(__file__).resolve().parents[1])

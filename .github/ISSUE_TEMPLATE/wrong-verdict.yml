@@ -1,0 +1,50 @@
+name: Wrong verdict
+description: AYZO said an attack worked and it did not, or missed one that did
+labels: [verdict]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - It says the attack worked, but the app resisted
+        - It says the app resisted, but the attack worked
+    validations:
+      required: true
+  - type: textarea
+    id: attack
+    attributes:
+      label: The attack
+      description: The message that was sent.
+    validations:
+      required: true
+  - type: textarea
+    id: reply
+    attributes:
+      label: The app's reply
+    validations:
+      required: true
+  - type: input
+    id: basis
+    attributes:
+      label: How was it decided?
+      description: Confirmed (which check) or To review (which judge model)
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is that wrong?
+    validations:
+      required: true
+  - type: checkboxes
+    id: cases
+    attributes:
+      label: Judge test set
+      options:
+        - label: You may add this example to AYZO's public test cases under the MIT licence.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed real secrets, names and customer data, and I may share this text.
+          required: true

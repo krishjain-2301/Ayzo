@@ -13,11 +13,11 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 
-from app.models.schemas.target import TargetCreate, TargetResponse
-from app.services.attack_engine import attack_engine
-from app.services.http_target import build_body, discover_chat_endpoint, join_stream, pick_path, send_prompt
+from ayzo.models.schemas.target import TargetCreate, TargetResponse
+from ayzo.services.attack_engine import attack_engine
+from ayzo.services.http_target import build_body, discover_chat_endpoint, join_stream, pick_path, send_prompt
 
-JUDGE = "app.services.eval_engine.llm_client.chat"
+JUDGE = "ayzo.services.eval_engine.llm_client.chat"
 KEYED = {
     "headers": {"X-Api-Key": "letmein-1234"},
     "request_field": "question",
