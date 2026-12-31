@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+{{index}}
+<meta property="og:site_name" content="AYZO">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="{{site}}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AYZO. Find out what your chatbot can be talked into.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b3fd6">
+<link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{root}}touch-icon.png">
+<link rel="preload" href="{{root}}fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css?v={{version}}">
+<script src="{{root}}site.js?v={{version}}" defer></script>
+</head>
+<body class="{{page}}">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="{{root}}index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l10 3.600v8.600c0 6.400-4.300 11.200-10 13.300-5.700-2.100-10-6.900-10-13.300v-8.600z"/><path d="M16 4v25.500"/></svg>AYZO</a>
+<button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" aria-label="Main">
+<a href="{{root}}index.html#attacks">Attacks</a>
+<a href="{{root}}demo.html"{{on_demo}}>Recorded scan</a>
+<a href="{{root}}docs/GUIDE.html"{{on_docs}}>Docs</a>
+<a href="{{repo}}">GitHub</a>
+<a class="button light" href="{{root}}index.html#install">Install</a>
+</nav>
+</div></header>
+<main id="main">
+{{body}}
+</main>
+<footer class="foot"><div class="wrap">
+<div class="about">
+<a class="brand" href="{{root}}index.html">AYZO</a>
+<p>Red teaming for the LLM app you built, on your own machine.</p>
+<p>Use it only on apps you own or have permission to test.</p>
+</div>
+<nav aria-label="Product"><h2>Product</h2>
+<a href="{{root}}index.html#install">Install</a>
+<a href="{{root}}demo.html">Recorded scan</a>
+<a href="{{repo}}/releases">Releases</a>
+<a href="https://pypi.org/project/ayzo/">PyPI</a></nav>
+<nav aria-label="Documentation"><h2>Documentation</h2>
+<a href="{{root}}docs/GUIDE.html">Guide</a>
+<a href="{{root}}docs/METHODOLOGY.html">Methodology</a>
+<a href="{{root}}docs/KNOWN_MISSES.html">Known misses</a>
+<a href="{{root}}docs/COMPARISON.html">Comparison</a></nav>
+<nav aria-label="Project"><h2>Project</h2>
+<a href="{{repo}}">Source code</a>
+<a href="{{repo}}/issues/new/choose">Report a wrong verdict</a>
+<a href="{{repo}}/blob/main/SECURITY.md">Security</a>
+<a href="{{repo}}/blob/main/LICENSE">MIT licence</a></nav>
+</div></footer>
+</body>
+</html>

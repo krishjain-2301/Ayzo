@@ -4,7 +4,7 @@
 
 The model's vendor already tests whether the model will write malware. Only you can test whether *your app* gives away its discount code, obeys an instruction hidden in a customer's email, or calls a tool it should not.
 
-[Website](https://krishjain-2301.github.io/Ayzo/) · [Click through a real scan](https://krishjain-2301.github.io/Ayzo/demo.html) · [Guide](docs/GUIDE.md)
+[Website](https://ayzo-ten.vercel.app/) · [Click through a real scan](https://ayzo-ten.vercel.app/demo) · [Guide](docs/GUIDE.md)
 
 ![Describing a chatbot, scanning it, and opening an attack that was proven to work](site/demo.gif)
 
