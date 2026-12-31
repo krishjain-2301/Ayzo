@@ -61,8 +61,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # In a folder with a space in its name, as many home folders have.
+      - run: git clone -q . "$RUNNER_TEMP/my projects/ayzo"
       - run: pnpm setup:ayzo
+        working-directory: ${{ runner.temp }}/my projects/ayzo
       - name: Start it and open both parts
+        working-directory: ${{ runner.temp }}/my projects/ayzo
         run: |
           pnpm start > "$RUNNER_TEMP/ayzo.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/health && curl -sf -o /dev/null http://localhost:3000/dashboard && echo " up" && exit 0; sleep 2; done

@@ -21,5 +21,6 @@ The first published release.
 - The Python package is called `ayzo`; it used to be `app`. Commands such as `python -m app.judge_bench` are now `python -m ayzo.judge_bench`.
 
 ### Fixed
+- `pnpm setup:ayzo` works on a new Windows machine, and in a folder whose path has spaces.
 - A hidden-instruction code written with a space (`AYZO- 65`) counts as obeyed.
 - Polite refusals are no longer sent to the judge, which sometimes called them failures.

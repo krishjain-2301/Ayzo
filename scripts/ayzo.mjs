@@ -11,7 +11,7 @@
  * the memory of the development server.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { copyFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,9 +21,13 @@ const web = join(root, "apps", "web");
 const windows = process.platform === "win32";
 const venvPython = join(api, ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 
+// On Windows pnpm and npx are .cmd files, which only start through a shell. A
+// shell also splits every argument at its spaces, so nothing else gets one.
+const needsShell = (command) => windows && ["pnpm", "npx"].includes(command);
+
 function run(command, args, cwd) {
   console.log(`\n> ${command} ${args.join(" ")}`);
-  const result = spawnSync(command, args, { cwd, stdio: "inherit", shell: windows });
+  const result = spawnSync(command, args, { cwd, stdio: "inherit", shell: needsShell(command) });
   if (result.status !== 0) {
     console.error(`\nThat step failed (${command}). Fix the error above and run the command again.`);
     process.exit(result.status ?? 1);
@@ -31,7 +35,7 @@ function run(command, args, cwd) {
 }
 
 function hasUv() {
-  return spawnSync("uv", ["--version"], { stdio: "ignore", shell: windows }).status === 0;
+  return spawnSync("uv", ["--version"], { stdio: "ignore" }).status === 0;
 }
 
 function setup() {
@@ -43,9 +47,7 @@ function setup() {
     if (!existsSync(venvPython)) run(windows ? "python" : "python3", ["-m", "venv", ".venv"], api);
     run(venvPython, ["-m", "pip", "install", "-q", "-e", ".[dev]"], api);
   }
-  if (!existsSync(join(api, ".env"))) {
-    run(venvPython, ["-c", "import shutil; shutil.copy('.env.example', '.env')"], api);
-  }
+  if (!existsSync(join(api, ".env"))) copyFileSync(join(api, ".env.example"), join(api, ".env"));
   run("pnpm", ["install"], root);
   run("pnpm", ["install"], web);
   run("npx", ["next", "build"], web);
