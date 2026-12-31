@@ -21,9 +21,12 @@ const web = join(root, "apps", "web");
 const windows = process.platform === "win32";
 const venvPython = join(api, ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 
-// On Windows pnpm and npx are .cmd files, which only start through a shell. A
-// shell also splits every argument at its spaces, so nothing else gets one.
-const needsShell = (command) => windows && ["pnpm", "npx"].includes(command);
+// Next.js is started with Node itself: on Windows npx fails in a folder whose path has a space.
+const next = join(web, "node_modules", "next", "dist", "bin", "next");
+
+// On Windows pnpm is a .cmd file, which only starts through a shell. A shell
+// also splits every argument at its spaces, so nothing else gets one.
+const needsShell = (command) => windows && command === "pnpm";
 
 function run(command, args, cwd) {
   console.log(`\n> ${command} ${args.join(" ")}`);
@@ -50,7 +53,7 @@ function setup() {
   if (!existsSync(join(api, ".env"))) copyFileSync(join(api, ".env.example"), join(api, ".env"));
   run("pnpm", ["install"], root);
   run("pnpm", ["install"], web);
-  run("npx", ["next", "build"], web);
+  run(process.execPath, [next, "build"], web);
   console.log("\nAYZO is set up. Start it with:  pnpm start");
 }
 
@@ -61,7 +64,7 @@ function start() {
   }
   const children = [
     spawn(venvPython, ["-m", "uvicorn", "ayzo.main:app", "--host", "127.0.0.1", "--port", "8000"], { cwd: api, stdio: "inherit" }),
-    spawn("npx", ["next", "start", "--hostname", "localhost", "--port", "3000"], { cwd: web, stdio: "inherit", shell: windows }),
+    spawn(process.execPath, [next, "start", "--hostname", "localhost", "--port", "3000"], { cwd: web, stdio: "inherit" }),
   ];
   console.log("\nAYZO is starting. Dashboard: http://localhost:3000   (Ctrl+C stops both)\n");
   const stop = () => children.forEach((child) => child.kill());

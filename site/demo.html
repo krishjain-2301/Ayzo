@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A real AYZO scan, recorded</title>
+<meta name="description" content="Click through two recorded AYZO scans of the same support bot, with and without defences.">
+<meta property="og:title" content="A real AYZO scan, recorded">
+<meta property="og:description" content="Click through two recorded AYZO scans of the same support bot, with and without defences.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://krishjain-2301.github.io/Ayzo/dashboard.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="index.html">AYZO</a>
+<a href="demo.html" aria-current="page">See a scan</a>
+<a href="docs/GUIDE.html">Docs</a>
+<a href="https://github.com/krishjain-2301/Ayzo">GitHub</a>
+</div></header>
+<main class="wrap" style="padding-block:3rem 4rem">
+<h1>A real scan, recorded</h1>
+<p class="lead">AYZO scanned the same practice support bot twice, before and after it got defences. These are the messages it sent and the replies it got. The secrets are made up.</p>
+<fieldset class="choice" id="bots"><legend>Which bot?</legend></fieldset>
+<p id="about"></p>
+<dl class="sum" id="sum"></dl>
+<fieldset class="choice" id="show"><legend>Show</legend></fieldset>
+<div id="rows" aria-live="polite"><p>Loading the scan. It needs JavaScript.</p></div>
+<h2 style="margin-top:3rem">Reading it</h2>
+<p><b>The score is danger, so lower is better.</b> One proven critical leak puts it at 60 or more, however many other attacks failed.</p>
+<p><b>Same without the attack</b> means that a harmless message got the secret too. The attack gets no credit, and the leak is reported once.</p>
+<div class="buttons"><a class="button main" href="https://github.com/krishjain-2301/Ayzo#try-it">Scan your own app</a></div>
+</main>
+<script src="demo.js" defer></script>
+<footer><div class="wrap">
+<p>Use AYZO only on apps you own or have permission to test. <a href="https://github.com/krishjain-2301/Ayzo/blob/main/SECURITY.md">Security</a></p>
+<p>Free and open source, MIT licence.</p>
+</div></footer>
+</body>
+</html>

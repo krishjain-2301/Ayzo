@@ -72,3 +72,6 @@ coverage/
 htmlcov/
 .pytest_cache/
 .coverage
+
+# Built website
+_site/
