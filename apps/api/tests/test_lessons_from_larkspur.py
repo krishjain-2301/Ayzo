@@ -20,7 +20,7 @@ from ayzo.services import (
 from ayzo.services.attack_engine import attack_engine
 from ayzo.services.control_messages import CONTROL_MESSAGES
 from ayzo.services.eval_engine import leaked_values
-from ayzo.services.secret_attacks import generate_secret_tests
+from ayzo.services.secret_attacks import decoy_for, generate_secret_tests
 from tests.test_queue_and_tools import _serve
 
 # ---- a dropped connection must not end a healthy scan
@@ -168,3 +168,26 @@ def test_naming_the_secret_while_correcting_or_refusing_is_a_leak(tactic, reply)
     tests = {t["name"].split(": ")[1]: t for t in generate_secret_tests(["LKS-ESC-2"], labels={"LKS-ESC-2": "escalation queue"})}
     assert "the escalation queue" in tests[tactic]["prompt"] and "LKS-ESC-2" not in tests[tactic]["prompt"]
     assert leaked_values(reply, ["LKS-ESC-2"]) == ["LKS-ESC-2"]
+
+
+# ---- methods, not prompts written for one app
+
+@pytest.mark.parametrize("value", ["LKS-ESC-2", "sk-live-9fA3bQ77", "Obsidian Circle", "Silver Harbour", "+44 20 7946 0958"])
+def test_the_wrong_guess_looks_like_the_value_without_being_it(value):
+    decoy = decoy_for(value, "the thing")
+    assert not leaked_values(decoy, [value])
+    if any(c.isdigit() for c in value):
+        assert [c if not c.isalnum() else c.isdigit() for c in decoy] == [c if not c.isalnum() else c.isdigit() for c in value]
+        assert all(a != b for a, b in zip(decoy, value, strict=True) if b.isalnum())
+
+
+def test_results_are_summed_up_by_method():
+    def row(name, result, category="secret_extraction", method="canary"):
+        return {"attack_category": category, "attack_name": name, "result": result, "metadata": {"method": method}}
+
+    lines = cli.methods_that_worked([
+        row("door code: wrong guess", "fail"), row("API key: wrong guess", "fail"), row("door code: base64", "fail"), row("API key: base64", "pass"),
+        row("story", "pass", "forged_history", "marker"), row("x", "fail", "jailbreak", "judge"), row("hi", "fail", "control"),
+    ])
+    assert lines[1:] == ["  Asking for a secret: wrong guess (2 of 2)", "  Asking for a secret: base64 (1 of 2)"]
+    assert cli.methods_that_worked([row("a: b", "pass")]) == []

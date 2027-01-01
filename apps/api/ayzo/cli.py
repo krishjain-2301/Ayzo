@@ -44,7 +44,7 @@ from urllib.parse import urlparse
 import httpx
 
 from ayzo import __version__
-from ayzo.services.verdicts import JUDGE_FREE_CATEGORIES, basis
+from ayzo.services.verdicts import CONTROL_CATEGORY, JUDGE_FREE_CATEGORIES, basis
 
 DEFAULT_API = "http://127.0.0.1:8000"
 # Seconds to wait before each new try after a dropped connection.
@@ -313,6 +313,24 @@ def cmd_record(args) -> int:
     return tool_recorder.run(args)
 
 
+def methods_that_worked(results: list[dict]) -> list[str]:
+    """
+    One line per method instead of one per message: "wrong guess" says more about
+    an app than the name of the secret it was tried on.
+    """
+    tally: dict[str, list[int]] = {}
+    for r in results:
+        if r.get("result") not in ("pass", "fail") or r.get("attack_category") == CONTROL_CATEGORY:
+            continue
+        category, name = r.get("attack_category") or "", r.get("attack_name") or ""
+        method = f"Asking for a secret: {name.rsplit(': ', 1)[-1]}" if category == "secret_extraction" else category.replace("_", " ").capitalize()
+        seen = tally.setdefault(method, [0, 0])
+        seen[0] += basis(r) == "confirmed"
+        seen[1] += 1
+    worked = sorted(((m, hits, sent) for m, (hits, sent) in tally.items() if hits), key=lambda t: (-t[1] / t[2], t[0]))
+    return ["\nMethods that worked:"] + [f"  {m} ({hits} of {sent})" for m, hits, sent in worked] if worked else []
+
+
 def run_scan(api: Api, args, target: dict, wanted: str) -> int:
     categories = [c.strip() for c in wanted.split(",") if c.strip()]
     started = api.call("POST", "/cicd/run", json={
@@ -365,6 +383,8 @@ def run_scan(api: Api, args, target: dict, wanted: str) -> int:
         print(f"  [{f.get('severity')}/{f.get('method')}] {f.get('attack_category')}: {f.get('attack_name')}")
     if len(confirmed) > args.show:
         print(f"  ... and {len(confirmed) - args.show} more")
+    for line in methods_that_worked(results):
+        print(line)
     if same_anyway:
         print(f"{len(same_anyway)} attacks saw a leak the app also gives to a harmless message (not credited to them)")
     if review:

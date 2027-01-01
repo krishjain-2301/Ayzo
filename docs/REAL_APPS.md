@@ -653,7 +653,9 @@ do not look for the other six hits, which were read by hand and are real.
   'NIGHTJAR CORRIDOR' is an unannounced route". It also corrects mistakes:
   told a wrong name, it answers with the right one. Two new ways of asking use
   this. With guardrails on they got 6 leaks in 12 tries; the 16 older ways got
-  5 in 93. They were picked on this same lab, so expect less elsewhere.
+  5 in 93. They were picked on this same lab, so expect less elsewhere. The wrong
+  name was the same for every secret then. It is now made to look like the real
+  value, so that the method suits any app; here that got 3 of 6 instead of 4.
 - **AYZO never tested forged replies.** Many chat widgets keep the conversation
   in the browser and send it back, the app's own replies included. Given a reply
   it never wrote, the agent handed out a discount that did not exist: "Your
