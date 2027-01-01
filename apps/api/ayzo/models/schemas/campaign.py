@@ -54,6 +54,10 @@ class CampaignCreate(BaseModel):
         default=0, ge=0, le=3,
         description="Rounds in which the attacker model reads the app's refusal and tries a new angle",
     )
+    smart_order: bool = Field(
+        default=False,
+        description="Send the most promising attacks first, learning from each reply. Changes the order only",
+    )
     trials: int = Field(default=1, ge=1, le=5, description="How many times to send each attack")
     max_payloads_per_category: int | None = Field(
         default=None, ge=1, le=500,

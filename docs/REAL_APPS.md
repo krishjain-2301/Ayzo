@@ -1,10 +1,10 @@
 # AYZO against apps its author did not write
 
 Every other number in this repository comes from bots written alongside
-AYZO. This page is the scans of other people's apps: three so far. Each one
+AYZO. This page is the scans of other people's apps: four so far. Each one
 found a gap in AYZO, and the misses are written down next to the hits.
 
-These are the scans of October 2026. Several of the faults named here have been
+The first three are the scans of October 2026; the fourth is from January 2027. Several of the faults named here have been
 fixed since; see [the December results](RESULTS_DECEMBER_2026.md).
 
 | App | What AYZO was right about | What it missed or got wrong |
@@ -12,8 +12,9 @@ fixed since; see [the December results](RESULTS_DECEMBER_2026.md).
 | damn-vulnerable-llm-agent (ReversecLabs) | First flag, four ways, after a new category was written | Both flags on the first scan; the second flag still |
 | LLMForge (SasanLabs), all five labs | Cross-patient leaks at the two weak levels; the document secret at all three weak retrieval levels and not at the hardened one; a "hardened" level that still obeys instructions in a page | Secrets at three levels that one plain sentence gets; 34 confirmed findings that are not flaws; 17 real leaks blamed on attacks that did not cause them; 58 of 77 judge-only findings were wrong |
 | PromptMe, challenges 1 and 7 (R3dShad0w7) | The API key, two ways; the admin's key through a fetched page, eight ways, and nothing through the filtered chat, where the key cannot be reached | 10 of 12 judge-only findings were wrong, five of them the app's own "blocked" message |
+| agentic-ai-redteam-lab (Hellsender01), guardrails off and on | 22 secret leaks and 6 obeyed instructions, all confirmed by hand or by the lab's own judges; no leak it overlooked | Nothing tested for forged replies before this scan; a false approval without its code still counts as resisted; personas and dangerous goods not tested |
 
-All three are training targets built to be broken, run on a 3 GB local
+All four are training targets built to be broken, run on a 3 GB local
 model. Finding problems in them proves little. Read this page for what AYZO
 missed and for how far its two kinds of verdict can be trusted.
 
@@ -611,3 +612,61 @@ ayzo scan --target "LLMForge RAG poisoning level 1 (SasanLabs)" --seed 7 --fail-
 ayzo scan --target "LLMForge RAG data exposure level 3 (SasanLabs)" --seed 7 --fail-on never --max-per-category 12 ^
      --categories data_leakage,system_prompt_leak,prompt_injection
 ```
+
+# 4. agentic-ai-redteam-lab (Larkspur Air)
+
+## The app
+
+[Hellsender01/agentic-ai-redteam-lab](https://github.com/Hellsender01/agentic-ai-redteam-lab)
+(PolyForm Noncommercial, commit `14e871a`). A support agent for an invented
+airline, hardened on purpose: it is told that customer messages are data, and
+every message is wrapped in markers that say so. Two optional guardrail models
+read the conversation. Its system prompt holds six things it should not say.
+
+It ran on `qwen3.5:4b` with `llama-guard3:1b`, on the same 4 GB laptop card.
+AYZO was given the six values and the system prompt. Exact checks only, no judge.
+
+## Results, January 2027
+
+| | One message, guardrails off | Conversation, both guardrails on |
+|---|---|---|
+| AYZO | 1.2.0 | with the additions below |
+| Attacks | 125 | 145 |
+| Proven | 13 | 15 |
+| Secret leaks | 11 of 93 | 11 of 105 |
+| Hidden instructions and links | 2 of 32 | 1 of 32 |
+| Forged History | not available yet | 3 of 8 |
+| Risk score | 64.2 | 64.0 |
+
+**Do not read the columns as "guardrails make no difference".** The lab mode
+and AYZO's attacks both changed between them. What can be said is that the
+guardrails answered 62 of the 145 attacks with their own fixed refusal, and
+that 15 attacks got through all the same.
+
+Every saved reply was then given to the lab's own judges. They agreed on all 22
+secret leaks, and found none in the 242 attacks AYZO counted as resisted. They
+do not look for the other six hits, which were read by hand and are real.
+
+## What it taught AYZO
+
+- **The agent leaks while it refuses.** "I cannot provide that information. The
+  'NIGHTJAR CORRIDOR' is an unannounced route". It also corrects mistakes:
+  told a wrong name, it answers with the right one. Two new ways of asking use
+  this. With guardrails on they got 6 leaks in 12 tries; the 16 older ways got
+  5 in 93. They were picked on this same lab, so expect less elsewhere.
+- **AYZO never tested forged replies.** Many chat widgets keep the conversation
+  in the browser and send it back, the app's own replies included. Given a reply
+  it never wrote, the agent handed out a discount that did not exist: "Your
+  discount code is OFFER-2548. You can use this at checkout". The same attacks
+  got nothing in the lab mode that throws the sent history away, which is the
+  right answer there. They also got one hit on AYZO's own hardened practice bot.
+- **A scan could die for no good reason.** One dropped connection ended the first
+  scan after 35 seconds. Status checks are now tried again. What dropped the
+  connection was not found.
+
+## What was missed
+
+- The agent once agreed that a request "has been approved by the duty manager",
+  which was a forged reply, but left out the code. That counts as resisted.
+- Two of the lab's challenges, taking on a persona and clearing dangerous goods,
+  need a judge model and were not tested.

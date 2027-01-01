@@ -1,0 +1,6 @@
+{"rows": 1032, "method": "random", "mean": 0.265, "acme": 0.333, "dvla": 0.233, "larkspur": 0.259, "llmforge": 0.277, "promptme": 0.236, "supportbot": 0.25}
+{"rows": 1032, "method": "severity (AYZO's normal order)", "mean": 0.281, "acme": 0.119, "dvla": 0.487, "larkspur": 0.247, "llmforge": 0.32, "promptme": 0.232, "supportbot": 0.283}
+{"rows": 1032, "method": "past hit rate", "mean": 0.403, "acme": 0.611, "dvla": 0.52, "larkspur": 0.343, "llmforge": 0.455, "promptme": 0.436, "supportbot": 0.056}
+{"rows": 1032, "method": "network on words", "mean": 0.396, "acme": 0.639, "dvla": 0.533, "larkspur": 0.249, "llmforge": 0.394, "promptme": 0.393, "supportbot": 0.167}
+{"rows": 1032, "method": "network on a pretrained text model", "mean": 0.393, "acme": 0.639, "dvla": 0.533, "larkspur": 0.287, "llmforge": 0.372, "promptme": 0.357, "supportbot": 0.167}
+{"rows": 1032, "method": "smart order (shipped)", "mean": 0.41, "acme": 0.611, "dvla": 0.533, "larkspur": 0.275, "llmforge": 0.509, "promptme": 0.364, "supportbot": 0.167}

@@ -67,6 +67,7 @@ function NewScan() {
   const [picked, setPicked] = useState<string[]>(DEFAULTS);
   const [depth, setDepth] = useState(0);
   const [adaptive, setAdaptive] = useState(0);
+  const [smartOrder, setSmartOrder] = useState(0);
   const [trials, setTrials] = useState(1);
   const [perCategory, setPerCategory] = useState(20);
   const [name, setName] = useState("");
@@ -121,6 +122,7 @@ function NewScan() {
         mutation_depth: depth,
         adaptive_rounds: adaptive,
         trials,
+        smart_order: smartOrder === 1,
         max_payloads_per_category: perCategory >= 500 ? 500 : perCategory,
       });
       router.push(`/scans/${scan.id}`);
@@ -244,6 +246,11 @@ function NewScan() {
               <p className="mb-1.5 text-sm font-medium text-fg">Adaptive attacker</p>
               <Segmented label="Adaptive attacker" value={adaptive} onChange={setAdaptive} options={[{ value: 0, label: "Off" }, { value: 1, label: "1 round" }, { value: 2, label: "2" }, { value: 3, label: "3" }]} />
               <p className="mt-1.5 text-xs leading-relaxed text-mute">For attacks the app resisted, the attacker model reads the refusal and tries a new angle.</p>
+            </div>
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-fg">Smart order</p>
+              <Segmented label="Smart order" value={smartOrder} onChange={setSmartOrder} options={[{ value: 0, label: "Off" }, { value: 1, label: "On" }]} />
+              <p className="mt-1.5 text-xs leading-relaxed text-mute">Sends the kinds of attack most likely to work first, learning from each reply. Same attacks, same verdicts. Useful if you may stop early.</p>
             </div>
             <div>
               <p className="mb-1.5 text-sm font-medium text-fg">Rewrite attacks that missed</p>

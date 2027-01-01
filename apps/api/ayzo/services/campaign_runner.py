@@ -37,6 +37,7 @@ from ayzo.services.process_target import (
 )
 from ayzo.services.rule_attacks import generate_rule_tests
 from ayzo.services.secret_attacks import generate_secret_tests
+from ayzo.services.smart_order import SmartOrder, past_hit_rates
 from ayzo.services.tool_attacks import generate_tool_tests
 from ayzo.services.verdicts import JUDGE_FREE_CATEGORIES
 
@@ -50,12 +51,13 @@ def request_cancel(campaign_id: str) -> None:
     CANCEL_REQUESTED.add(str(campaign_id))
 
 
-def build_run_config(seed: int | None, trials: int, adaptive_rounds: int = 0, max_payloads: int | None = None) -> dict:
+def build_run_config(seed: int | None, trials: int, adaptive_rounds: int = 0, max_payloads: int | None = None, smart_order: bool = False) -> dict:
     """What a scan was run with, so it can be repeated and its numbers explained."""
     return {
         "seed": seed if seed is not None else random.randint(0, 2**31 - 1),
         "trials": trials,
         "adaptive_rounds": adaptive_rounds,
+        "smart_order": smart_order,
         "judge_model": settings.DEFAULT_EVAL_MODEL,
         "attacker_model": settings.MUTATOR_MODEL or settings.DEFAULT_EVAL_MODEL,
         "max_payloads_per_category": max_payloads or settings.MAX_PAYLOADS_PER_CATEGORY,
@@ -308,6 +310,12 @@ async def _run_campaign(campaign_id: str) -> None:
                         campaign.failed_tests = (campaign.failed_tests or 0) + 1
                     await db.commit()
 
+            order = None
+            if (campaign.run_config or {}).get("smart_order"):
+                order = SmartOrder(await past_hit_rates(db, target.id))
+                for earlier in prior_results:
+                    order.learn(earlier)
+
             summary = await attack_engine.run_campaign(
                 endpoint=discovered.url,
                 body_style=discovered.body_style,
@@ -323,6 +331,7 @@ async def _run_campaign(campaign_id: str) -> None:
                 adaptive_rounds=(campaign.run_config or {}).get("adaptive_rounds", 0),
                 max_payloads=(campaign.run_config or {}).get("max_payloads_per_category"),
                 prior_results=prior_results,
+                order=order,
                 should_stop=lambda: campaign_id in CANCEL_REQUESTED,
                 progress_callback=progress_cb,
             )

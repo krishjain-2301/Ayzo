@@ -49,6 +49,8 @@ A scan that fails or is cancelled exits 2 in every mode.
 
 **Comparing scans.** `GET /api/v1/campaigns/{id}/compare` lists new, fixed and remaining failures against the previous completed scan (or `?baseline_id=`). Generated attacks change name between runs, so only library attacks count for `--fail-on new`.
 
+**Smart order.** `--smart-order` sends the kinds of attack most likely to work first. It starts from what worked on your other targets and learns from each reply. The attacks and verdicts are the same, so it only matters if you stop early, and it does not help on every app. [How it was tested](../research/attack_ranker/README.md)
+
 **Repeating a scan.** `GET /api/v1/campaigns/{id}/manifest` returns the seed, models, limits and every message sent. The target's own randomness cannot be fixed.
 
 ## Register a target

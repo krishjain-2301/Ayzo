@@ -276,6 +276,7 @@ class AttackEngine:
         adaptive_rounds: int = 0,
         prior_results: list[dict] | None = None,
         max_payloads: int | None = None,
+        order=None,
     ) -> dict:
         """
         Returns status ("completed" | "failed"), counts, coverage, risk_score
@@ -374,6 +375,7 @@ class AttackEngine:
                 progress_callback=_progress,
                 should_stop=should_stop,
                 trials=trials,
+                order=order,
             )
             all_results.extend(gen_results)
             if should_stop and should_stop():

@@ -174,6 +174,6 @@ def test_the_default_gate_ignores_judge_opinions(fail_on, methods, code, capsys)
                 return {"status": "completed", "completed_tests": 1, "total_tests": 1, "failed_tests": 1, "risk_score": 0, "fail_threshold": 40}
             return rows if path.endswith("/results") else {"baseline_id": None}
 
-    args = Namespace(name=None, mutation_depth=0, trials=1, adaptive_rounds=0,
+    args = Namespace(name=None, mutation_depth=0, trials=1, adaptive_rounds=0, smart_order=False,
                      max_per_category=None, seed=None, timeout=5, interval=0, sarif=None, junit=None, source_file="x", show=5, fail_on=fail_on)
     assert run_scan(FakeApi(), args, {"id": "t", "name": "Bot"}, "jailbreak") == code

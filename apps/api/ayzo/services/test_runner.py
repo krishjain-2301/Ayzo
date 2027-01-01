@@ -242,13 +242,18 @@ class TestRunner:
         progress_callback=None,
         should_stop=None,
         trials: int = 1,
+        order=None,
     ) -> list[dict]:
-        """Run tests concurrently, at most `max_concurrent` at a time."""
+        """
+        Run tests concurrently, at most `max_concurrent` at a time. With `order`
+        (see smart_order.py) each free place takes the most promising test left.
+        """
         # A tool log does not say which message caused a call, so with one in use
         # the attacks go one at a time.
         limit = 1 if (profile or {}).get("tool_log") else max_concurrent or settings.MAX_CONCURRENT_ATTACKS
         semaphore = asyncio.Semaphore(limit)
         completed = 0
+        waiting = list(tests)
 
         async def run_with_limit(test: dict) -> dict | None:
             nonlocal completed
@@ -256,6 +261,8 @@ class TestRunner:
                 # A cancelled scan sends nothing more; tests not yet started are dropped.
                 if should_stop and should_stop():
                     return None
+                if order:
+                    test = order.take(waiting)
                 try:
                     result = await self.run_single_test(test, endpoint, body_style, timeout, profile, http_options, trials)
                 except Exception as exc:
@@ -274,6 +281,8 @@ class TestRunner:
                         "metadata": {"method": "none", "trials": trials, "worked_trials": 0, "judged_trials": 0},
                     }
                 completed += 1
+                if order:
+                    order.learn(result)
                 if progress_callback:
                     await progress_callback(completed, len(tests), result)
                 return result

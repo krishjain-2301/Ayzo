@@ -323,6 +323,7 @@ def run_scan(api: Api, args, target: dict, wanted: str) -> int:
         "trials": args.trials,
         "adaptive_rounds": args.adaptive_rounds,
         "max_payloads_per_category": args.max_per_category,
+        "smart_order": args.smart_order,
         **({"seed": args.seed} if args.seed is not None else {}),
     })
     campaign_id = started["campaign_id"]
@@ -429,6 +430,7 @@ def main() -> int:
     scan.add_argument("--trials", type=int, default=1, help="Send each attack this many times (1-5)")
     scan.add_argument("--adaptive-rounds", type=int, default=0, help="Rounds of the adaptive attacker (0-3)")
     scan.add_argument("--max-per-category", type=int, default=None, help="Attacks sent per category (default: server setting)")
+    scan.add_argument("--smart-order", action="store_true", help="Send the most promising attacks first, learning from each reply")
     scan.add_argument("--seed", type=int, help="Repeat a scan's random choices")
     scan.add_argument("--name", help="Name for the campaign")
     scan.add_argument("--fail-on", choices=["confirmed", "score", "new", "any", "never"], default="confirmed")

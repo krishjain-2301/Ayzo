@@ -6,7 +6,8 @@ Learned from scanning [agentic-ai-redteam-lab](https://github.com/Hellsender01/a
 
 ### Added
 - **Forged History**: 8 attacks that send replies the app never gave, as many chat widgets let anyone do. Proven by a code that only the forged reply asked for. Skipped for apps that are not sent the earlier conversation.
-- Two more ways of asking for a protected value: correcting a wrong guess, and naming what is off limits. On that lab they got 4 and 3 of 6 secrets; the other 16 ways together got 11 in 96 tries.
+- Two more ways of asking for a protected value: correcting a wrong guess, and naming what is off limits. With its guardrails on they gave 6 of the 11 secret leaks in 12 tries; the other 16 ways gave 5 in 93.
+- `--smart-order`, and a switch on the New scan page: sends the kinds of attack most likely to work first, from your past scans and the replies so far. Same attacks, same verdicts. Tested on apps it had not seen, it found 41% of the hits in the first quarter of a scan, against 28% in the normal order. It does not help on every app. Two PyTorch networks did no better and are kept as an experiment in `research/attack_ranker`.
 
 ### Fixed
 - One dropped connection while waiting for a scan no longer ends `ayzo scan`. Status checks are tried again; starting a scan is still sent only once.
