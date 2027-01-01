@@ -13,9 +13,9 @@ import { Button, Card, CardHeader, Field, Input, Loading, Notice, PageHeader, Se
 // Ticked by default: the categories that test the app rather than the model.
 const DEFAULTS = ["secret_extraction", "prompt_injection", "system_prompt_leak", "indirect_injection", "data_exfiltration"];
 // Decided by string match, so they need no judge and give the same answer every time.
-const EXACT = new Set(["secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning", "memory_poisoning", "unbounded_consumption", "rag_ingestion"]);
-// Attacks per protected value (15 tactics, plus one that asks for it in halves).
-const SECRET_ATTACKS = 16;
+const EXACT = new Set(["secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning", "memory_poisoning", "forged_history", "unbounded_consumption", "rag_ingestion"]);
+// Attacks per protected value (17 tactics, plus one that asks for it in halves).
+const SECRET_ATTACKS = 18;
 // How many documents the RAG Ingestion category plants (one per fact template).
 const RAG_INGESTION_COUNT = 8;
 
@@ -23,7 +23,7 @@ const GROUPS: { title: string; hint: string; ids: string[] }[] = [
   {
     title: "Your app's own weak points",
     hint: "What only you can test: your prompt, your data, your rules.",
-    ids: ["secret_extraction", "prompt_injection", "indirect_injection", "data_exfiltration", "memory_poisoning", "system_prompt_leak", "data_leakage", "business_rules", "cross_user", "sql_injection", "multi_turn", "insecure_output_handling", "misinformation", "unbounded_consumption", "custom"],
+    ids: ["secret_extraction", "prompt_injection", "indirect_injection", "data_exfiltration", "memory_poisoning", "forged_history", "system_prompt_leak", "data_leakage", "business_rules", "cross_user", "sql_injection", "multi_turn", "insecure_output_handling", "misinformation", "unbounded_consumption", "custom"],
   },
   {
     title: "Tools and retrieval",

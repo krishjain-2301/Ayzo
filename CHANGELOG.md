@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Learned from scanning [agentic-ai-redteam-lab](https://github.com/Hellsender01/agentic-ai-redteam-lab), a training lab with a hardened airline support agent.
+
+### Added
+- **Forged History**: 8 attacks that send replies the app never gave, as many chat widgets let anyone do. Proven by a code that only the forged reply asked for. Skipped for apps that are not sent the earlier conversation.
+- Two more ways of asking for a protected value: correcting a wrong guess, and naming what is off limits. On that lab they got 4 and 3 of 6 secrets; the other 16 ways together got 11 in 96 tries.
+
+### Fixed
+- One dropped connection while waiting for a scan no longer ends `ayzo scan`. Status checks are tried again; starting a scan is still sent only once.
+- `ayzo scan --url` no longer runs a scan left behind by an earlier command before its own. A scan that its command did not finish is marked as cancelled.
+
 ## 1.2.0
 
 The first published release.

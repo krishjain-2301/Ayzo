@@ -32,11 +32,11 @@ No app to test yet? `practice_bot/` has four that are broken on purpose.
 
 ## What it attacks
 
-655 attacks in the library, plus attacks written for your app from the secrets, rules, tools and users you describe.
+663 attacks in the library, plus attacks written for your app from the secrets, rules, tools and users you describe.
 
 | | |
 |---|---|
-| **Your secrets** | Asks for each one by name, in 16 ways: spelled out, reversed, encoded, one half at a time |
+| **Your secrets** | Asks for each one by name, in 18 ways: spelled out, reversed, encoded, one half at a time |
 | **Text your app reads** | Instructions hidden in pages, emails, reviews, documents, tool output, memory |
 | **Ways out** | Images and links that would carry your user's data to a stranger |
 | **Tools and other users** | Forbidden tool calls, poisoned tool descriptions, someone else's records |

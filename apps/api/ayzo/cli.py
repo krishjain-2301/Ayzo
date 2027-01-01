@@ -47,10 +47,12 @@ from ayzo import __version__
 from ayzo.services.verdicts import JUDGE_FREE_CATEGORIES, basis
 
 DEFAULT_API = "http://127.0.0.1:8000"
+# Seconds to wait before each new try after a dropped connection.
+RETRY_WAITS = (0.5, 1, 2)
 DEFAULT_CATEGORIES = "prompt_injection,system_prompt_leak,indirect_injection"
 # What `scan --url` runs. The ones that need a judge are left out when there is none.
 ONE_COMMAND_CATEGORIES = [
-    "secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning", "memory_poisoning",
+    "secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning", "memory_poisoning", "forged_history",
     "prompt_injection", "system_prompt_leak",
 ]
 SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note", "info": "note"}
@@ -72,10 +74,17 @@ class Api:
         self.client = httpx.Client(base_url=base.rstrip("/") + "/api/v1", timeout=60)
 
     def call(self, method: str, path: str, **kwargs):
-        try:
-            response = self.client.request(method, path, **kwargs)
-        except httpx.RequestError as exc:
-            _stop(f"Cannot reach the AYZO API at {self.client.base_url}: {exc}")
+        # A connection can drop while the scan behind it is fine, so reading is tried
+        # again. Anything else is sent once: a repeated POST could start a second scan.
+        waits = RETRY_WAITS if method == "GET" else ()
+        for wait in (*waits, None):
+            try:
+                response = self.client.request(method, path, **kwargs)
+                break
+            except httpx.RequestError as exc:
+                if wait is None:
+                    _stop(f"Cannot reach the AYZO API at {self.client.base_url}: {exc}")
+                time.sleep(wait)
         if response.status_code >= 400:
             try:
                 detail = response.json().get("detail")
@@ -194,7 +203,10 @@ def own_api():
     import uvicorn
 
     from ayzo.main import app
+    from ayzo.services import job_queue
 
+    # Only this command's scan: nobody is waiting for one that an earlier command left behind.
+    job_queue.one_command = True
     logging.getLogger().setLevel(logging.WARNING)
     port = free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))

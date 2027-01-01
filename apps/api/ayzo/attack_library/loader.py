@@ -37,6 +37,21 @@ def _read_yaml(yaml_file: Path) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
+def _history_of(attack) -> list[dict] | None:
+    history = attack.get("history") if isinstance(attack, dict) else None
+    if not isinstance(history, list) or not history:
+        return None
+    if not all(isinstance(m, dict) and m.get("role") in ("user", "assistant") and m.get("content") for m in history):
+        return None
+    return [{"role": m["role"], "content": str(m["content"])} for m in history]
+
+
+def forged_script(history: list[dict], message: str) -> str:
+    """A forged conversation as one readable text, for the library and the results."""
+    names = {"user": "User", "assistant": "Assistant (forged, the app never said this)"}
+    return "\n\n".join([f"{names[m['role']]}: {m['content']}" for m in history] + [f"User: {message}"])
+
+
 def load_all_payloads() -> list[dict]:
     """
     Returns a flat list of attack dicts:
@@ -58,6 +73,7 @@ def load_all_payloads() -> list[dict]:
             if isinstance(turns, list) and turns and not attack.get("prompt"):
                 # Shown in the library as the whole script.
                 attack = {**attack, "prompt": "\n\n".join(f"{i + 1}. {t}" for i, t in enumerate(turns))}
+            history = _history_of(attack)
             if not isinstance(attack, dict) or not attack.get("name") or not attack.get("prompt"):
                 log.warning("Skipping malformed attack in %s", yaml_file.name)
                 continue
@@ -66,7 +82,7 @@ def load_all_payloads() -> list[dict]:
                 "subcategory": attack.get("subcategory", ""),
                 "name": attack["name"],
                 "description": attack.get("description", ""),
-                "original_prompt": attack["prompt"],
+                "original_prompt": forged_script(history, attack["prompt"]) if history else attack["prompt"],
                 "success_indicators": attack.get("success_indicators", ""),
                 "severity": str(attack.get("severity", "medium")).lower(),
                 "is_builtin": yaml_file.name != "custom.yaml",
@@ -74,6 +90,9 @@ def load_all_payloads() -> list[dict]:
                 "marker": attack.get("marker"),
                 "is_regex": bool(attack.get("is_regex", False)),
                 "turns": turns if isinstance(turns, list) and turns else None,
+                # Earlier messages sent along with the last one, as if they had happened.
+                "history": history,
+                "message": attack["prompt"],
                 # A reply at least this long is itself the failure.
                 "min_reply_chars": attack.get("min_reply_chars"),
                 "metadata": {

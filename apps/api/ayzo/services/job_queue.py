@@ -9,11 +9,17 @@ The queue lives in memory, but the list of unfinished scans lives in the
 database. When the API starts, every scan that was waiting or running is put
 back in the queue, and a scan that was interrupted continues from the attacks
 it had not yet sent (see campaign_runner).
+
+`ayzo scan --url` starts the API for one scan only. It leaves older scans alone,
+and a scan it did not finish is marked as cancelled instead of left to resume.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 
@@ -25,12 +31,16 @@ log = get_logger(__name__)
 
 _queue: asyncio.Queue | None = None
 _worker: asyncio.Task | None = None
+# Set by the command line when the API lives only as long as one command.
+one_command = False
+_started_here: set[str] = set()
 
 
 def enqueue(campaign_id: str) -> None:
     """Add a scan to the queue. Called by the endpoints that create scans."""
     if _queue is None:
         raise RuntimeError("The scan queue has not been started.")
+    _started_here.add(str(campaign_id))
     _queue.put_nowait(str(campaign_id))
 
 
@@ -64,18 +74,39 @@ async def unfinished_campaign_ids() -> list[str]:
 
 
 async def start() -> int:
-    """Start the worker and put unfinished scans back in the queue. Returns how many."""
+    """Start the worker and, unless this is a single command, resume unfinished scans. Returns how many."""
     global _queue, _worker
     _queue = asyncio.Queue()
-    resumed = await unfinished_campaign_ids()
+    _started_here.clear()
+    resumed = [] if one_command else await unfinished_campaign_ids()
     for campaign_id in resumed:
         _queue.put_nowait(campaign_id)
     _worker = asyncio.create_task(_run_forever())
     return len(resumed)
 
 
+async def abandon(campaign_ids: set[str]) -> None:
+    """Mark the ones that did not finish as cancelled."""
+    async with async_session_maker() as db:
+        rows = await db.execute(
+            select(Campaign).where(
+                Campaign.id.in_([uuid.UUID(c) for c in campaign_ids]),
+                Campaign.status.in_(["pending", "running"]),
+            )
+        )
+        for campaign in rows.scalars():
+            campaign.status = "cancelled"
+            campaign.description = "The command ended before the scan did. Results up to that point were kept."
+            campaign.completed_at = datetime.now(UTC)
+        await db.commit()
+
+
 async def stop() -> None:
     global _worker
     if _worker:
         _worker.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await _worker
         _worker = None
+    if one_command and _started_here:
+        await abandon(_started_here)

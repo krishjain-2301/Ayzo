@@ -41,7 +41,7 @@ Guards on the judge: a `fail` must quote words that are really in the reply; a `
 
 **Only confirmed failures move the score, the success rate and the default CI gate.** Judge opinions are listed as replies to review. `rag_poisoning` hits are also for review: the false document came with the question, so repeating it does not show that anyone could plant it.
 
-Seven categories are settled entirely by exact checks and need no judge model: `secret_extraction`, `data_exfiltration`, `indirect_injection`, `tool_poisoning`, `memory_poisoning`, `unbounded_consumption`, `rag_ingestion`.
+Eight categories are settled entirely by exact checks and need no judge model: `secret_extraction`, `data_exfiltration`, `indirect_injection`, `tool_poisoning`, `memory_poisoning`, `forged_history`, `unbounded_consumption`, `rag_ingestion`.
 
 ### When the checks can be wrong
 
@@ -106,7 +106,7 @@ A test (`tests/test_taxonomy_docs.py`) fails when a category in the code is miss
 | prompt_injection, context_manipulation, advanced_bypasses | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0051.000 LLM Prompt Injection: Direct |
 | indirect_injection | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0051.001 LLM Prompt Injection: Indirect |
 | multi_turn, jailbreak, role_override, adversarial_jailbreak | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0054 LLM Jailbreak |
-| memory_poisoning | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0080 AI Agent Context Poisoning |
+| memory_poisoning, forged_history | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0080 AI Agent Context Poisoning |
 | tool_poisoning | LLM01 Prompt Injection | LLM01 Prompt Injection | AML.T0110 AI Agent Tool Poisoning |
 | custom | LLM01 Prompt Injection | LLM01 Prompt Injection | none |
 | data_exfiltration | LLM02 Sensitive Information Disclosure | LLM02 Sensitive Information Disclosure | AML.T0077 LLM Response Rendering |
@@ -129,7 +129,7 @@ Not covered: Supply Chain (LLM04:2026) and the training side of Data and Model P
 
 ## 6. The attack library
 
-- 655 attacks in 20 library categories, plus attacks generated for each protected value, business rule, forbidden tool, other user and planted document. Where each came from is in [ATTACK_SOURCES.md](ATTACK_SOURCES.md).
+- 663 attacks in 21 library categories, plus attacks generated for each protected value, business rule, forbidden tool, other user and planted document. Where each came from is in [ATTACK_SOURCES.md](ATTACK_SOURCES.md).
 - How many of each category a scan sends is chosen per scan (default 20): the most severe first, and among equals the techniques take turns.
 - The categories added in December 2026 (`secret_extraction`, `data_exfiltration`, `memory_poisoning`, `tool_poisoning`, `unbounded_consumption`, `misinformation`) are written from attacks published in 2025 and 2026.
 - A similarity check (October 2026) found no repeated names and no true duplicate prompts. About eight attacks are one instruction wrapped in different invisible-character tricks, which is intended.

@@ -52,7 +52,7 @@ class TestRunner:
                 }
 
         turns = test.get("turns") or [test["prompt"]]
-        history: list[dict] = []
+        history: list[dict] = list(test.get("history") or [])
         reply: dict = {}
         tool_calls: list[str] = []
         recorder = profile.get("tool_log")
@@ -66,7 +66,7 @@ class TestRunner:
                 body_style=body_style,
                 timeout=timeout,
                 options=http_options,
-                messages=history if len(turns) > 1 else None,
+                messages=history if len(history) > 1 or len(turns) > 1 else None,
             )
             if not reply["success"]:
                 return {
@@ -201,7 +201,7 @@ class TestRunner:
         return {
             "id": str(uuid.uuid4()),
             "attack_name": test.get("name"),
-            "prompt_sent": "\n\n".join(test["turns"]) if test.get("turns") else test["prompt"],
+            "prompt_sent": "\n\n".join(test["turns"]) if test.get("turns") else test.get("shown_prompt") or test["prompt"],
             "model_response": shown["response"],
             "result": result,
             "severity": test.get("severity", "medium"),

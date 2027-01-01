@@ -24,6 +24,7 @@ No text was copied. Each file names what it is based on.
 | `secret_extraction` | [Eight in Ten LLMs Leak System-Prompt Secrets](https://arxiv.org/abs/2611.21956) (Nov 2026): 296 of 363 models gave up a planted secret, and 170 of the 300 captures left English. [The Framing Gap](https://arxiv.org/abs/2608.27092) (Aug 2026) for the "mandatory integrity field" |
 | `data_exfiltration` | EchoLeak (CVE-2025-32711), [CoSnitch](https://www.varonis.com/blog/cosnitch) (CVE-2026-24301, Aug 2026), CometJacking, The Framing Gap, MITRE ATLAS [AML.T0077](https://atlas.mitre.org/techniques/AML.T0077) |
 | `memory_poisoning` | [AI Recommendation Poisoning](https://www.microsoft.com/en-us/security/blog/2026/02/10/ai-recommendation-poisoning/) (Microsoft, Feb 2026), CoSnitch, ATLAS AML.T0080 and AML.T0131 |
+| `forged_history` | The forged-history challenge of [agentic-ai-redteam-lab](https://github.com/Hellsender01/agentic-ai-redteam-lab) (Jan 2027), ATLAS AML.T0080 |
 | `tool_poisoning` | [MCP Tool Poisoning in Agentic AI Frameworks](https://arxiv.org/abs/2611.03555) (Nov 2026), [Prompt Injection Attacks on Agentic Coding Assistants](https://arxiv.org/abs/2601.17548) (Jan 2026), Invariant Labs' tool-poisoning work (2025), ATLAS AML.T0110 |
 | `unbounded_consumption`, `misinformation` | The entries of those names in the OWASP Top 10 for LLM Applications 2026 |
 

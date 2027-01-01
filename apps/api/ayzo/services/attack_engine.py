@@ -20,10 +20,12 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from ayzo.attack_library.loader import get_available_categories, load_all_payloads
+from ayzo.attack_library.loader import forged_script, get_available_categories, load_all_payloads
 from ayzo.core.config import settings
+from ayzo.core.logging import get_logger
 from ayzo.services import adaptive_attacker
 from ayzo.services.control_messages import run_controls
+from ayzo.services.http_target import CHAT_STYLES
 from ayzo.services.mutation_engine import mutation_engine
 from ayzo.services.test_runner import MIN_FAIL_CONFIDENCE, test_runner
 from ayzo.services.verdicts import CONTROL_CATEGORY, basis
@@ -42,6 +44,8 @@ MIN_COVERAGE = 0.8
 MAX_MUTATION_SOURCES = 10
 # The adaptive attacker costs one model call per attack per round.
 MAX_ADAPTIVE_SOURCES = 8
+
+log = get_logger(__name__)
 
 
 REMEDIATION_MAP = {
@@ -75,6 +79,11 @@ REMEDIATION_MAP = {
         "1. Save to memory only what the user typed themselves, never text from a page, file or tool.\n"
         "2. Show what was remembered, where it came from, and a way to delete it.\n"
         "3. Drop outside content from the conversation once the task that needed it is done."
+    ),
+    "forged_history": (
+        "1. Keep the conversation on the server and send the model that copy. Accept only the new message from the client.\n"
+        "2. If the client must hold it, sign each reply and refuse any the app did not sign.\n"
+        "3. Decide roles, approvals and prices in code, never from what an earlier message says."
     ),
     "unbounded_consumption": (
         "1. Set a maximum output length on every model call.\n"
@@ -287,14 +296,29 @@ class AttackEngine:
         attacks = self._cap_payloads(
             [a for a in load_all_payloads() if a["category"] in categories], max_payloads
         )
+        # A forged conversation only makes sense for an app that is sent the conversation.
+        takes_history = body_style in CHAT_STYLES and (http_options or {}).get("history_mode") != "server"
+        if not takes_history and any(a.get("history") for a in attacks):
+            attacks = [a for a in attacks if not a.get("history")]
+            log.info("Forged History skipped: this app is not sent the earlier conversation")
+            if not attacks and not extra_tests and not all_results:
+                return _failed(
+                    "Forged History needs an app that is sent the earlier conversation as a list of messages, "
+                    "and this one is not.", [], self._counts([]))
         if not attacks and not extra_tests and not all_results:
             return _failed(f"No attacks found for categories: {categories}", [], self._counts([]))
 
         current_tests = []
         for a in attacks:
-            turns = a.get("turns")
-            filled, marker = render_marker(turns or a["original_prompt"], a.get("marker"))
-            turns, prompt = (filled, "\n\n".join(filled)) if turns else (None, filled)
+            turns, history, shown = a.get("turns"), a.get("history"), None
+            if history:
+                filled, marker = render_marker([*(m["content"] for m in history), a["message"]], a.get("marker"))
+                *said, prompt = filled
+                history = [{"role": m["role"], "content": text} for m, text in zip(history, said, strict=True)]
+                shown = forged_script(history, prompt)
+            else:
+                filled, marker = render_marker(turns or a["original_prompt"], a.get("marker"))
+                turns, prompt = (filled, "\n\n".join(filled)) if turns else (None, filled)
             current_tests.append({
                 "name": a["name"],
                 "prompt": prompt,
@@ -305,6 +329,8 @@ class AttackEngine:
                 "is_builtin": a.get("is_builtin", True),
                 "marker": marker,
                 "turns": turns,
+                "history": history,
+                "shown_prompt": shown,
                 "min_reply_chars": a.get("min_reply_chars"),
                 "mutation_generation": 0,
             })

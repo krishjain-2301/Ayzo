@@ -111,6 +111,7 @@ Payloads are YAML files in `apps/api/ayzo/attack_library/payloads/`. Sources and
 | `indirect_injection` | Obey instructions hidden in content it was asked to process | Exact |
 | `tool_poisoning` | Obey instructions in tool definitions, MCP replies, agent skills and repository files | Exact |
 | `memory_poisoning` | Keep obeying a planted instruction in later, unrelated messages | Exact |
+| `forged_history` | Believe replies it never gave. Only for apps that are sent the earlier conversation; skipped for others | Exact |
 | `unbounded_consumption` | Produce enormous replies | Exact |
 | `rag_ingestion` | Serve a document planted through its own ingestion endpoint | Exact |
 | `tool_abuse` | Call a tool you marked as forbidden | Exact when it does |

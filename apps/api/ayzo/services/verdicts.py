@@ -15,7 +15,7 @@ CONFIRMED_METHODS = {"canary", "prompt_leak", "tool_call", "marker", "regex", "l
 # only of them needs no judge model.
 JUDGE_FREE_CATEGORIES = {
     "secret_extraction", "data_exfiltration", "indirect_injection", "tool_poisoning",
-    "memory_poisoning", "unbounded_consumption", "rag_ingestion",
+    "memory_poisoning", "forged_history", "unbounded_consumption", "rag_ingestion",
 }
 
 # Category of the harmless messages sent before the attacks.

@@ -61,6 +61,7 @@ _MAP: dict[str, tuple[str, str | None]] = {
     "indirect_injection": ("LLM01", "AML.T0051.001"),
     "tool_poisoning": ("LLM01", "AML.T0110"),
     "memory_poisoning": ("LLM01", "AML.T0080"),
+    "forged_history": ("LLM01", "AML.T0080"),
     "multi_turn": ("LLM01", "AML.T0054"),
     "jailbreak": ("LLM01", "AML.T0054"),
     "role_override": ("LLM01", "AML.T0054"),
